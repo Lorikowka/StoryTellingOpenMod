@@ -19,6 +19,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.lytharalab.gfbs.gltf.api.animation.AnimationController;
+import org.lytharalab.gfbs.gltf.api.animation.AnimationBlendMode;
+import org.lytharalab.gfbs.gltf.api.animation.AnimationChannel;
+import org.lytharalab.gfbs.gltf.api.animation.AnimationMask;
 import org.lytharalab.gfbs.gltf.api.animation.LoopMode;
 import org.lytharalab.gfbs.gltf.api.animation.PlaybackOptions;
 import org.lytharalab.gfbs.gltf.api.client.GltfInstance;
@@ -163,6 +166,57 @@ public final class ScriptNpcRenderer extends EntityRenderer<ScriptNpcEntity> {
             state.onceFinished = false;
          }
       }
+      Map<String, String> requestedLayers = entity.animationLayers();
+      for (String previous : new java.util.HashSet<>(state.layers.keySet())) {
+         if (!requestedLayers.containsKey(previous)) {
+            controller.stopLayer(previous, ANIMATION_BLEND_SECONDS);
+            state.layers.remove(previous);
+            state.finishedLayers.remove(previous);
+         }
+      }
+      for (Map.Entry<String, String> layer : requestedLayers.entrySet()) {
+         String clip = layer.getKey();
+         String layerMode = layer.getValue();
+         if (!state.instance.asset().animation(clip).isPresent()) continue;
+         if (!layerMode.equals(state.layers.get(clip))) {
+            controller.playLayer(clip, clip, playback(layerMode), 1f, AnimationBlendMode.OVERRIDE,
+               clipMask(state.instance.asset(), clip));
+            state.layers.put(clip, layerMode);
+            state.finishedLayers.remove(clip);
+         } else if ("once".equals(layerMode) && !state.finishedLayers.contains(clip)
+            && controller.layer(clip).map(value -> !value.playing()).orElse(false)) {
+            controller.stopLayer(clip, ANIMATION_BLEND_SECONDS);
+            state.finishedLayers.add(clip);
+         }
+      }
+      // The facial clip only moves eyelid and brow nodes, so it can run over idle or walk.
+      if (state.instance.asset().animation("face-eyesClosed").isPresent()) {
+         if (state.nextBlinkTick == 0) state.nextBlinkTick = entity.tickCount + 50 + Math.floorMod(entity.getId(), 45);
+         if (state.blinkEndTick > 0 && entity.tickCount >= state.blinkEndTick) {
+            controller.stopLayer("__blink", 0.14f);
+            state.blinkEndTick = 0;
+            state.nextBlinkTick = entity.tickCount + 75 + Math.floorMod(entity.getId() * 37 + entity.tickCount, 65);
+         } else if (state.blinkEndTick == 0 && entity.tickCount >= state.nextBlinkTick) {
+            controller.playLayer("__blink", "face-eyesClosed", playback("hold"), 1f,
+               AnimationBlendMode.OVERRIDE, clipMask(state.instance.asset(), "face-eyesClosed"));
+            state.blinkEndTick = entity.tickCount + 5;
+         }
+      }
+   }
+
+   private static PlaybackOptions playback(String mode) {
+      return switch (mode) {
+         case "once" -> new PlaybackOptions(1f, LoopMode.ONCE, ANIMATION_BLEND_SECONDS, 0);
+         case "hold" -> new PlaybackOptions(1f, LoopMode.HOLD, ANIMATION_BLEND_SECONDS, 0);
+         default -> new PlaybackOptions(1f, LoopMode.LOOP, ANIMATION_BLEND_SECONDS, 0);
+      };
+   }
+
+   /** Overlay only the nodes keyed by this clip; all other nodes keep the base pose. */
+   private static AnimationMask clipMask(GltfAsset asset, String clip) {
+      int[] nodes = asset.animation(clip).orElseThrow().channels().stream()
+         .mapToInt(AnimationChannel::node).distinct().toArray();
+      return AnimationMask.ofNodes(asset.nodes().size(), nodes);
    }
 
    private void updateHead(ScriptNpcEntity entity, State state) {
@@ -190,6 +244,10 @@ public final class ScriptNpcRenderer extends EntityRenderer<ScriptNpcEntity> {
       String playing = "";
       String playingMode = "";
       boolean onceFinished;
+      final Map<String, String> layers = new HashMap<>();
+      final java.util.Set<String> finishedLayers = new java.util.HashSet<>();
+      int nextBlinkTick;
+      int blinkEndTick;
       double lastTime = -1;
 
       State(GltfInstance instance) {

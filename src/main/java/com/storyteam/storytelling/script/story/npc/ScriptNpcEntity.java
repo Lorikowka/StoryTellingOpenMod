@@ -6,6 +6,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -21,6 +23,7 @@ public final class ScriptNpcEntity extends PathfinderMob {
    private static final EntityDataAccessor<String> MODEL = SynchedEntityData.defineId(ScriptNpcEntity.class, EntityDataSerializers.STRING);
    private static final EntityDataAccessor<String> ANIMATION = SynchedEntityData.defineId(ScriptNpcEntity.class, EntityDataSerializers.STRING);
    private static final EntityDataAccessor<String> ANIMATION_MODE = SynchedEntityData.defineId(ScriptNpcEntity.class, EntityDataSerializers.STRING);
+   private static final EntityDataAccessor<String> ANIMATION_LAYERS = SynchedEntityData.defineId(ScriptNpcEntity.class, EntityDataSerializers.STRING);
    private static final EntityDataAccessor<Boolean> WALKING = SynchedEntityData.defineId(ScriptNpcEntity.class, EntityDataSerializers.BOOLEAN);
    private static final EntityDataAccessor<Float> HITBOX_WIDTH = SynchedEntityData.defineId(ScriptNpcEntity.class, EntityDataSerializers.FLOAT);
    private static final EntityDataAccessor<Float> HITBOX_HEIGHT = SynchedEntityData.defineId(ScriptNpcEntity.class, EntityDataSerializers.FLOAT);
@@ -54,6 +57,7 @@ public final class ScriptNpcEntity extends PathfinderMob {
       entityData.define(MODEL, "");
       entityData.define(ANIMATION, "auto");
       entityData.define(ANIMATION_MODE, "loop");
+      entityData.define(ANIMATION_LAYERS, "");
       entityData.define(WALKING, false);
       entityData.define(HITBOX_WIDTH, 0.6f);
       entityData.define(HITBOX_HEIGHT, 1.8f);
@@ -90,6 +94,37 @@ public final class ScriptNpcEntity extends PathfinderMob {
    public void animation(String animation, String mode) {
       entityData.set(ANIMATION, animation);
       entityData.set(ANIMATION_MODE, mode);
+   }
+
+   public Map<String, String> animationLayers() {
+      Map<String, String> layers = new LinkedHashMap<>();
+      for (String entry : entityData.get(ANIMATION_LAYERS).split("\\n")) {
+         int divider = entry.indexOf('\t');
+         if (divider > 0) layers.put(entry.substring(0, divider), entry.substring(divider + 1));
+      }
+      return layers;
+   }
+
+   public void playAnimationLayer(String clip, String mode) {
+      if (clip.indexOf('\n') >= 0 || clip.indexOf('\t') >= 0 || clip.length() > 128
+         || !java.util.Set.of("loop", "once", "hold").contains(mode)) {
+         throw new IllegalArgumentException("Invalid NPC animation layer");
+      }
+      Map<String, String> layers = animationLayers();
+      if (!layers.containsKey(clip) && layers.size() >= 8) throw new IllegalArgumentException("Too many NPC animation layers");
+      layers.put(clip, mode);
+      writeAnimationLayers(layers);
+   }
+
+   public void stopAnimationLayer(String clip) {
+      Map<String, String> layers = animationLayers();
+      if (layers.remove(clip) != null) writeAnimationLayers(layers);
+   }
+
+   private void writeAnimationLayers(Map<String, String> layers) {
+      StringBuilder encoded = new StringBuilder();
+      layers.forEach((clip, mode) -> encoded.append(clip).append('\t').append(mode).append('\n'));
+      entityData.set(ANIMATION_LAYERS, encoded.toString());
    }
 
    public boolean walking() {
@@ -208,6 +243,7 @@ public final class ScriptNpcEntity extends PathfinderMob {
       tag.putString("StoryModel", model());
       tag.putString("StoryAnimation", animation());
       tag.putString("StoryAnimationMode", animationMode());
+      tag.putString("StoryAnimationLayers", entityData.get(ANIMATION_LAYERS));
       tag.putFloat("StoryHitboxWidth", entityData.get(HITBOX_WIDTH));
       tag.putFloat("StoryHitboxHeight", entityData.get(HITBOX_HEIGHT));
       tag.putString("StoryLookPlayer", entityData.get(LOOK_PLAYER));
@@ -224,6 +260,7 @@ public final class ScriptNpcEntity extends PathfinderMob {
       model(tag.getString("StoryModel"));
       if (tag.contains("StoryAnimation")) animation(tag.getString("StoryAnimation"));
       if (tag.contains("StoryAnimationMode")) animation(animation(), tag.getString("StoryAnimationMode"));
+      if (tag.contains("StoryAnimationLayers")) entityData.set(ANIMATION_LAYERS, tag.getString("StoryAnimationLayers"));
       if (tag.contains("StoryHitboxWidth") && tag.contains("StoryHitboxHeight")) {
          hitbox(tag.getFloat("StoryHitboxWidth"), tag.getFloat("StoryHitboxHeight"));
       }

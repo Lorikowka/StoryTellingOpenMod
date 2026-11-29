@@ -38,6 +38,7 @@ public final class LuaStorySmokeTest {
       checkParallelWaitSave();
       checkParallelFlagSave();
       checkParallelEventWaits();
+      checkParallelControlFlow();
       LuaStory parallelExample = LuaStory.parse(Files.readString(Path.of(args[13]), StandardCharsets.UTF_8), "900063.lua");
       if (parallelExample.id() != 900063 || !parallelExample.hasPart("short_wait") || !parallelExample.hasPart("long_wait")) {
          throw new AssertionError("Parallel wait example did not load");
@@ -49,6 +50,10 @@ public final class LuaStorySmokeTest {
       LuaStory eventExample = LuaStory.parse(Files.readString(Path.of(args[15]), StandardCharsets.UTF_8), "900065.lua");
       if (eventExample.id() != 900065 || !eventExample.hasPart("key_wait") || !eventExample.hasPart("chat_wait")) {
          throw new AssertionError("Parallel event example did not load");
+      }
+      LuaStory scene = LuaStory.parse(Files.readString(Path.of(args[16]), StandardCharsets.UTF_8), "900066.lua");
+      if (scene.id() != 900066 || !scene.hasPart("f8_signal") || !scene.hasPart("chat_signal")) {
+         throw new AssertionError("Flat-world integration scene did not load");
       }
       checkSceneScope();
       checkWaitArea();
@@ -411,7 +416,7 @@ public final class LuaStorySmokeTest {
             }
          }
       }
-      System.out.println("Lua stories parsed and registered: 900001, 900032, 900036, 900037, 900038, 900041, 900042, 900043, 900050, 900055, 900056, 900057 and 900058");
+      System.out.println("Lua examples parsed: 900001, 900032, 900036, 900037, 900038, 900041, 900042, 900043, 900050, 900055-900058, 900063-900066");
    }
 
    private static void checkParallelWaitSave() throws Exception {
@@ -547,6 +552,43 @@ public final class LuaStorySmokeTest {
          throw new AssertionError("Two F8 branches were accepted");
       } catch (IllegalArgumentException expected) {
          if (!expected.getMessage().contains("Ambiguous parallel event")) throw expected;
+      }
+   }
+
+   private static void checkParallelControlFlow() {
+      LuaStory mixed = LuaStory.parse("""
+         story(900066)
+         part("main")
+         var_set("route", 1)
+         var_if("route", 1, "intro_yes", "intro_no")
+         anchor("intro_yes")
+         goto_anchor("intro_done")
+         anchor("intro_no")
+         anchor("intro_done")
+         parallel_start("signal")
+         parallel_join("signal")
+         var_if("route", 1, "ending_a", "ending_b")
+         anchor("ending_a")
+         goto_anchor("finish")
+         anchor("ending_b")
+         anchor("finish")
+         wait_ticks(1)
+         part("signal")
+         wait_f8()
+         """, "parallel-with-safe-jumps.lua");
+      if (mixed.id() != 900066 || !mixed.hasPart("signal"))
+         throw new AssertionError("Safe jumps around parallel branches were rejected");
+      try {
+         LuaStory.parse("story(900066)\npart('main')\ngoto_anchor('after')\nparallel_start('signal')\nparallel_join('signal')\nanchor('after')\nwait_ticks(1)\npart('signal')\nwait_f8()", "skip-parallel.lua");
+         throw new AssertionError("Jump across parallel branch was accepted");
+      } catch (IllegalArgumentException expected) {
+         if (!expected.getMessage().contains("parallel boundary")) throw expected;
+      }
+      try {
+         LuaStory.parse("story(900066)\npart('main')\nparallel_start('signal')\nanchor('inside')\nparallel_join('signal')\npart('signal')\nwait_f8()", "anchor-inside-parallel.lua");
+         throw new AssertionError("Anchor inside parallel branch window was accepted");
+      } catch (IllegalArgumentException expected) {
+         if (!expected.getMessage().contains("parallel branches are active")) throw expected;
       }
    }
 

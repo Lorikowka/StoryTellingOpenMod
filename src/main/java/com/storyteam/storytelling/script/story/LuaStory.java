@@ -10,6 +10,7 @@ import com.storyteam.storytelling.script.performer.action.ScriptPerformerAction;
 import com.storyteam.storytelling.script.performer.action.behaviour.EntityPathfinderAction;
 import com.storyteam.storytelling.script.story.characters.Character;
 import com.storyteam.storytelling.script.story.npc.ScriptNpcEntity;
+import com.storyteam.storytelling.script.story.npc.NpcMoveTogetherAction;
 import com.storyteam.storytelling.script.story.npc.NpcWorldInteraction;
 import com.storyteam.storytelling.script.story.camera.NpcCameraFlightAction;
 import com.storyteam.storytelling.script.story.camera.CameraShotAction;
@@ -270,6 +271,15 @@ public final class LuaStory {
                }
             }
             case NPC_MOVE -> appendNpcPath(builder, characters.get(step.text), step.position);
+            case NPC_MOVE_TOGETHER -> {
+               @SuppressWarnings("unchecked") Character<Mob> first = (Character<Mob>) characters.get(step.text);
+               @SuppressWarnings("unchecked") Character<Mob> second = (Character<Mob>) characters.get(step.arguments[0]);
+               PositionSpec other = new PositionSpec(step.position.dimension,
+                  Double.parseDouble(step.arguments[1]), Double.parseDouble(step.arguments[2]),
+                  Double.parseDouble(step.arguments[3]), 0, false, Double.parseDouble(step.arguments[4]));
+               builder.append(performer -> new NpcMoveTogetherAction(performer, first, npcLocation(step.position),
+                  step.position.speed, second, npcLocation(other), other.speed));
+            }
             case NPC_USE_BLOCK -> builder.thenRun(() -> NpcWorldInteraction.useBlock(
                characters.get(step.text).repositoryEntity(),
                new BlockPos((int) step.position.x, (int) step.position.y, (int) step.position.z),
@@ -389,6 +399,14 @@ public final class LuaStory {
             case NPC_ANIMATION -> builder.thenRun(() -> {
                Entity entity = characters.get(step.text).repositoryEntity();
                if (entity instanceof ScriptNpcEntity scriptNpc) scriptNpc.animation(step.arguments[0], step.arguments[1]);
+            });
+            case NPC_ANIMATION_LAYER -> builder.thenRun(() -> {
+               Entity entity = characters.get(step.text).repositoryEntity();
+               if (entity instanceof ScriptNpcEntity scriptNpc) scriptNpc.playAnimationLayer(step.arguments[0], step.arguments[1]);
+            });
+            case NPC_ANIMATION_STOP -> builder.thenRun(() -> {
+               Entity entity = characters.get(step.text).repositoryEntity();
+               if (entity instanceof ScriptNpcEntity scriptNpc) scriptNpc.stopAnimationLayer(step.arguments[0]);
             });
             case NPC_LOOK -> builder.append(performer -> new ScriptPerformerAction(performer) {
                private boolean applied;
@@ -802,6 +820,8 @@ public final class LuaStory {
             bindNpcMethod(globals, object, key, "move", "npc_move");
             bindNpcMethod(globals, object, key, "look", "npc_look");
             bindNpcMethod(globals, object, key, "animate", "npc_animation");
+            bindNpcMethod(globals, object, key, "animate_layer", "npc_animation_layer");
+            bindNpcMethod(globals, object, key, "stop_animation", "npc_animation_stop");
             bindNpcMethod(globals, object, key, "use_block", "npc_approach_use_block");
             bindNpcMethod(globals, object, key, "try_use_block", "npc_try_use_block");
             bindNpcMethod(globals, object, key, "set_lever", "npc_set_lever");
@@ -884,6 +904,21 @@ public final class LuaStory {
             return NIL;
          }
       });
+      globals.set("npc_animation_layer", new VarArgFunction() {
+         @Override public Varargs invoke(Varargs args) {
+            if (args.narg() != 2 && args.narg() != 3)
+               throw new IllegalArgumentException("npc_animation_layer(key, clip, [mode]) expected");
+            builder.npcAnimationLayer(nonempty(args.arg(1)), nonempty(args.arg(2)),
+               args.narg() == 3 ? nonempty(args.arg(3)) : "loop");
+            return NIL;
+         }
+      });
+      globals.set("npc_animation_stop", new TwoArgFunction() {
+         @Override public LuaValue call(LuaValue key, LuaValue clip) {
+            builder.npcAnimationStop(nonempty(key), nonempty(clip));
+            return NIL;
+         }
+      });
       globals.set("npc_look", new VarArgFunction() {
          @Override public Varargs invoke(Varargs args) {
             if (args.narg() == 2 || args.narg() == 3) {
@@ -944,6 +979,27 @@ public final class LuaStory {
                throw new IllegalArgumentException("Invalid npc_move coordinates, speed or dimension");
             }
             builder.npcAction(Type.NPC_MOVE, key, new PositionSpec(dimension, x, y, z, 0, false, speed));
+            return NIL;
+         }
+      });
+      globals.set("npc_move_together", new VarArgFunction() {
+         @Override public Varargs invoke(Varargs args) {
+            if (args.narg() != 10 && args.narg() != 11) {
+               throw new IllegalArgumentException("npc_move_together(key1,x1,y1,z1,speed1,key2,x2,y2,z2,speed2,[dimension]) expected");
+            }
+            String first = nonempty(args.arg(1));
+            String second = nonempty(args.arg(6));
+            double[] values = new double[8];
+            for (int i = 0; i < 4; i++) values[i] = args.arg(i + 2).checkdouble();
+            for (int i = 0; i < 4; i++) values[i + 4] = args.arg(i + 7).checkdouble();
+            String dimension = args.narg() == 11 ? nonempty(args.arg(11)) : "minecraft:overworld";
+            if (first.equals(second) || ResourceLocation.tryParse(dimension) == null
+               || Arrays.stream(values).anyMatch(value -> !Double.isFinite(value))
+               || values[3] <= 0 || values[3] > 1 || values[7] <= 0 || values[7] > 1) {
+               throw new IllegalArgumentException("npc_move_together needs two different NPCs, finite coordinates and speeds (0,1]");
+            }
+            builder.npcMoveTogether(first, new PositionSpec(dimension, values[0], values[1], values[2], 0, false, values[3]),
+               second, new PositionSpec(dimension, values[4], values[5], values[6], 0, false, values[7]));
             return NIL;
          }
       });
@@ -1310,7 +1366,7 @@ public final class LuaStory {
          () -> List.of(npcLocation(position))));
    }
 
-   private enum Type { SPEAKER, SPEECH, WARNING, HINT, ANCHOR, WAIT_F8, WAIT_TICKS, PARALLEL_START, PARALLEL_JOIN, WAIT_CHAT, WAIT_FLAG, WAIT_ITEM, THINK, BLACKOUT, FLASH, CAMERA_SHOT, CAMERA_FLY_NPC, STORY_ENGINE, WAIT_POS, WAIT_AREA, TELEPORT_PLAYER, NPC_SPAWN, NPC_MOVE, NPC_USE_BLOCK, NPC_SET_LEVER, NPC_SET_DOOR, NPC_SET_TRAPDOOR, NPC_TRY_USE_BLOCK, NPC_APPROACH_USE_BLOCK, NPC_INTERACT, NPC_REMOVE, NPC_ANIMATION, NPC_LOOK, VAR_SET, VAR_IF, GOTO_ANCHOR, SCENE_RESET, NPC_STATE_MIGRATE, CHOICE, CHOICE_IF, PLAY_SOUND, GIVE_ITEM, PARTICLE, PARTICLE_HERE }
+   private enum Type { SPEAKER, SPEECH, WARNING, HINT, ANCHOR, WAIT_F8, WAIT_TICKS, PARALLEL_START, PARALLEL_JOIN, WAIT_CHAT, WAIT_FLAG, WAIT_ITEM, THINK, BLACKOUT, FLASH, CAMERA_SHOT, CAMERA_FLY_NPC, STORY_ENGINE, WAIT_POS, WAIT_AREA, TELEPORT_PLAYER, NPC_SPAWN, NPC_MOVE, NPC_MOVE_TOGETHER, NPC_USE_BLOCK, NPC_SET_LEVER, NPC_SET_DOOR, NPC_SET_TRAPDOOR, NPC_TRY_USE_BLOCK, NPC_APPROACH_USE_BLOCK, NPC_INTERACT, NPC_REMOVE, NPC_ANIMATION, NPC_ANIMATION_LAYER, NPC_ANIMATION_STOP, NPC_LOOK, VAR_SET, VAR_IF, GOTO_ANCHOR, SCENE_RESET, NPC_STATE_MIGRATE, CHOICE, CHOICE_IF, PLAY_SOUND, GIVE_ITEM, PARTICLE, PARTICLE_HERE }
    private record NpcSpec(String type, String name, String model, float width, float height) { }
    private record PositionSpec(String dimension, double x, double y, double z, double radius, boolean ignoreY, double speed) {
       private PositionSpec(String dimension, double x, double y, double z, double radius, boolean ignoreY) {
@@ -1388,6 +1444,20 @@ public final class LuaStory {
             throw new IllegalArgumentException("npc_animation requires a declared npc_model, a clip name up to 128 characters, and mode once, hold or loop: " + key);
          }
          add(new Step(Type.NPC_ANIMATION, 0, key, null, new String[] {animation, mode}));
+      }
+
+      private void npcAnimationLayer(String key, String clip, String mode) {
+         if (!npcs.containsKey(key) || clip.length() > 128 || clip.indexOf('\n') >= 0 || clip.indexOf('\t') >= 0
+            || !Set.of("once", "hold", "loop").contains(mode)) {
+            throw new IllegalArgumentException("npc_animation_layer requires a declared NPC, clip and mode once, hold or loop");
+         }
+         add(new Step(Type.NPC_ANIMATION_LAYER, 0, key, null, new String[] {clip, mode}));
+      }
+
+      private void npcAnimationStop(String key, String clip) {
+         if (!npcs.containsKey(key) || clip.length() > 128 || clip.indexOf('\n') >= 0 || clip.indexOf('\t') >= 0)
+            throw new IllegalArgumentException("npc_animation_stop requires a declared NPC and clip");
+         add(new Step(Type.NPC_ANIMATION_STOP, 0, key, null, new String[] {clip}));
       }
 
       private void npcLook(String key, String... target) {
@@ -1529,6 +1599,15 @@ public final class LuaStory {
          add(new Step(type, 0, key, position));
       }
 
+      private void npcMoveTogether(String first, PositionSpec firstPosition, String second, PositionSpec secondPosition) {
+         if (!npcs.containsKey(first) || !npcs.containsKey(second)) {
+            throw new IllegalArgumentException("Both NPCs must be declared before npc_move_together");
+         }
+         add(new Step(Type.NPC_MOVE_TOGETHER, 0, first, null,
+            new String[] {second, Double.toString(secondPosition.x), Double.toString(secondPosition.y),
+               Double.toString(secondPosition.z), Double.toString(secondPosition.speed)}, firstPosition));
+      }
+
       private void npcLever(String key, PositionSpec position, boolean powered) {
          if (!npcs.containsKey(key)) throw new IllegalArgumentException("Unknown NPC for npc_set_lever: " + key);
          add(new Step(Type.NPC_SET_LEVER, 0, key, null,
@@ -1616,6 +1695,9 @@ public final class LuaStory {
                   activeBranches.remove(key);
                }
             } else if (!activeBranches.isEmpty()) {
+               if (step.type == Type.ANCHOR || step.type == Type.VAR_IF || step.type == Type.GOTO_ANCHOR) {
+                  throw new IllegalArgumentException("Anchors and jumps cannot run while parallel branches are active: " + label);
+               }
                boolean branchWaitsF8 = activeBranches.stream().anyMatch(key -> parts.get(key).stream()
                   .anyMatch(action -> action.type == Type.WAIT_F8));
                boolean branchWaitsChat = activeBranches.stream().anyMatch(key -> parts.get(key).stream()
@@ -1629,10 +1711,6 @@ public final class LuaStory {
          }
          if (!startedBranches.equals(joinedBranches)) {
             throw new IllegalArgumentException("Every started parallel branch needs parallel_join: " + label);
-         }
-         if (!startedBranches.isEmpty() && parts.get("main").stream().anyMatch(step ->
-            step.type == Type.GOTO_ANCHOR || step.type == Type.VAR_IF || step.type == Type.ANCHOR)) {
-            throw new IllegalArgumentException("Anchors and var_if cannot yet be combined with parallel branches: " + label);
          }
          Set<Integer> declaredSpeakers = new HashSet<>();
          parts.values().forEach(actions -> actions.stream()
@@ -1659,6 +1737,13 @@ public final class LuaStory {
                      }
                   }
                   if (found < 0) throw new IllegalArgumentException("Forward anchor in " + partName + " is missing: " + anchor);
+                  int end = anchor.equals("final") ? actions.size() : found;
+                  for (int i = index + 1; i < end; i++) {
+                     Type skipped = actions.get(i).type;
+                     if (skipped == Type.PARALLEL_START || skipped == Type.PARALLEL_JOIN) {
+                        throw new IllegalArgumentException("Jump would skip a parallel boundary in " + partName + ": " + anchor);
+                     }
+                  }
                }
             }
          });
