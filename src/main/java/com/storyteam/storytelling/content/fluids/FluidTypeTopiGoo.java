@@ -1,6 +1,5 @@
 package com.storyteam.storytelling.content.fluids;
 
-import com.storyteam.storytelling.St;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -23,8 +22,8 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 @EventBusSubscriber
 public class FluidTypeTopiGoo extends FluidType {
-   public static final ResourceLocation STILL = St.id("block/topi_goo_still");
-   public static final ResourceLocation FLOW = St.id("block/topi_goo_flow");
+   public static final ResourceLocation STILL = new ResourceLocation("minecraft", "block/water_still");
+   public static final ResourceLocation FLOW = new ResourceLocation("minecraft", "block/water_flow");
 
    public static FluidType create() {
       return new FluidTypeTopiGoo(
@@ -58,10 +57,17 @@ public class FluidTypeTopiGoo extends FluidType {
 
    public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
       consumer.accept(new IClientFluidTypeExtensions() {
+         @Override
+         public int getTintColor() {
+            return 0xFF76548D;
+         }
+
+         @Override
          public ResourceLocation getStillTexture() {
             return FluidTypeTopiGoo.STILL;
          }
 
+         @Override
          public ResourceLocation getFlowingTexture() {
             return FluidTypeTopiGoo.FLOW;
          }
