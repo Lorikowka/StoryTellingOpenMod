@@ -1,0 +1,8 @@
+story(900197)
+part("main")
+var_set("migration_fixture_marker", "baseline-v1", "world")
+quest_create("migration_fixture", "Migration fixture", "A test quest for save compatibility.")
+quest_task("migration_fixture", "seed", "Seed the migration fixture.")
+quest_start("migration_fixture")
+quest_task_complete("migration_fixture", "seed")
+quest_complete("migration_fixture")
