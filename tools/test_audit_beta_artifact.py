@@ -49,6 +49,20 @@ class AuditBetaArtifactTest(unittest.TestCase):
             self.assertEqual(main([str(self.jar), "--require-approved"]), 1)
             self.assertEqual(main([str(self.jar), "--require-approved", "--approvals", str(approvals)]), 0)
 
+    def test_compiled_project_code_can_be_made_part_of_release_gate(self):
+        class_name = "com/storyteam/storytelling/Example$Inner.class"
+        class_digest = hashlib.sha256(b"class").hexdigest()
+        make_jar(self.jar, [(ASSET, b"asset"), (class_name, b"class")])
+        approvals = self.root / "approvals.csv"
+        approvals.write_text(f"path,sha256,evidence\n{ASSET},{SHA},Verified fixture\n", encoding="utf-8")
+        args = [str(self.jar), "--require-approved", "--approvals", str(approvals)]
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(main(args), 0)
+            self.assertEqual(main(args + ["--include-project-code"]), 1)
+            with approvals.open("a", encoding="utf-8") as stream:
+                stream.write(f"{class_name},{class_digest},Verified compiled fixture\n")
+            self.assertEqual(main(args + ["--include-project-code"]), 0)
+
     def test_jarjar_matches_archive(self):
         metadata = ("META-INF/jarjar/metadata.json", json.dumps({"jars": [{"path": NESTED}]}))
         make_jar(self.jar, [(ASSET, b"asset"), metadata, (NESTED, b"nested")])

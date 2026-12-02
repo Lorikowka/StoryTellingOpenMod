@@ -1,4 +1,4 @@
-"""Inventory JAR assets/data and embedded dependencies before a public beta."""
+"""Inventory JAR resources, embedded dependencies and optionally compiled project code."""
 import argparse
 from collections import Counter
 import csv
@@ -12,6 +12,7 @@ import zipfile
 
 FIELDS = ("path", "sha256", "evidence")
 BUNDLED_EXTERNAL = ("org/zeith/", "org/lytharalab/gfbs/")
+PROJECT_CODE = "com/storyteam/storytelling/"
 
 
 def valid_name(name):
@@ -49,7 +50,7 @@ def classify(name):
     return None
 
 
-def audit(archive, approvals):
+def audit(archive, approvals, include_project_code=False):
     objects = [entry.filename for entry in archive.infolist() if not entry.is_dir()]
     if any(not valid_name(x) for x in objects) or len(set(objects)) != len(objects):
         raise ValueError("Archive contains unsafe or duplicate file names")
@@ -79,6 +80,8 @@ def audit(archive, approvals):
     rows = []
     for name in sorted(names):
         category = classify(name)
+        if include_project_code and name.startswith(PROJECT_CODE) and name.endswith(".class"):
+            category = "project-class"
         if category is None:
             continue
         sha = digest_file(archive, name)
@@ -86,8 +89,10 @@ def audit(archive, approvals):
         status = "approved" if approval and approval[0] == sha else "changed" if approval else "unreviewed"
         # Stale evidence is not permission for new bytes.
         rows.append((name, category, sha, status, approval[1] if status == "approved" else ""))
-    if not any(row[1] != "nested-jar" for row in rows):
+    if not any(row[1].startswith(("assets/", "data/")) for row in rows):
         issues.append("No asset or data entries found; check this is the intended release artifact")
+    if include_project_code and not any(row[1] == "project-class" for row in rows):
+        issues.append("No compiled project classes found; check this is the intended release artifact")
     audited = {row[0] for row in rows}
     issues.extend(f"Approval does not match an audited entry: {n}" for n in sorted(set(approvals) - audited))
     return rows, issues
@@ -97,11 +102,12 @@ def main(args=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("jar", type=Path)
     cli.add_argument("--approvals", type=Path, help="Reviewed CSV with path,sha256,evidence")
+    cli.add_argument("--include-project-code", action="store_true", help="Also inventory and verify compiled project classes")
     cli.add_argument("--require-approved", action="store_true", help="Fail for unreviewed or modified entries")
     opt = cli.parse_args(args)
     try:
         with zipfile.ZipFile(opt.jar) as archive:
-            rows, issues = audit(archive, load_approvals(opt.approvals))
+            rows, issues = audit(archive, load_approvals(opt.approvals), opt.include_project_code)
     except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as exc:
         cli.exit(2, f"{exc}\n")
     writer = csv.writer(sys.stdout, lineterminator="\n")
