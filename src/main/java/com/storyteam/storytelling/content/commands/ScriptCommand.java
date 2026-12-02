@@ -196,6 +196,7 @@ public class ScriptCommand {
                                                       ))
                                                    .then(
                                                       ((RequiredArgumentBuilder)Commands.argument("script", ScriptIdArgument.script())
+                                                            .suggests(ScriptIdArgument::suggestStartIds)
                                                             .executes(
                                                                cs -> {
                                                                   int num = (Integer)cs.getArgument("script", Integer.class);

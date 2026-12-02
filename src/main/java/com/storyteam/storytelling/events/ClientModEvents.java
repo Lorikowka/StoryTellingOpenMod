@@ -11,11 +11,7 @@ import com.storyteam.storytelling.client.content.overlays.ImageOverlay;
 import com.storyteam.storytelling.client.content.overlays.MessageOverlay;
 import com.storyteam.storytelling.client.content.overlays.StoryHudOverlay;
 import com.storyteam.storytelling.client.content.overlays.TitleOverlay;
-import com.storyteam.storytelling.system.currency.overlay.CurrencyOverlay;
-import com.storyteam.storytelling.system.emotions.events.EmotionsOverlay;
-import com.storyteam.storytelling.system.health.HealthOverlay;
 import com.storyteam.storytelling.system.simulator.me_tab.word.client.WordOverlay;
-import com.storyteam.storytelling.system.tribute.overlay.MedallionOverlay;
 import java.io.IOException;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraftforge.api.distmarker.Dist;
@@ -64,9 +60,5 @@ public class ClientModEvents {
       event.registerBelow(Resources.location("minecraft", "item_name"), "word_overlay", new WordOverlay());
       event.registerBelow(St.id("message_overlay"), "image_overlay", new ImageOverlay());
       event.registerBelow(St.id("message_overlay"), "blackout_overlay_below_chat", new BlackoutBelowChatOverlay());
-      event.registerBelow(St.id("blackout_overlay_below_chat"), "currency_overlay", new CurrencyOverlay());
-      event.registerBelow(St.id("blackout_overlay_below_chat"), "medallion_overlay", new MedallionOverlay());
-      event.registerBelow(St.id("blackout_overlay_below_chat"), "emotions_overlay", new EmotionsOverlay());
-      event.registerBelow(St.id("emotions_overlay"), "health_overlay", new HealthOverlay());
    }
 }

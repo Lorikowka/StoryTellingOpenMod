@@ -65,6 +65,13 @@ public class ScriptIdArgument implements ArgumentType<Integer> {
       return suggest(stream.sorted().mapToObj(String::valueOf), builder);
    }
 
+   // Keep legacy IDs runnable by hand without advertising them in /script start.
+   public static <S> CompletableFuture<Suggestions> suggestStartIds(CommandContext<S> context, SuggestionsBuilder builder) {
+      String prefix = builder.getRemaining();
+      var ids = IStoryServer.get().getScriptEnv().constructors.keySet().intStream();
+      return suggest(ids.filter(id -> id >= 0).sorted().mapToObj(String::valueOf).filter(id -> id.startsWith(prefix)), builder);
+   }
+
    static CompletableFuture<Suggestions> suggest(Stream<String> strings_, SuggestionsBuilder builder_) {
       return CompletableFuture.completedFuture(
          new OrderedSuggestions(
