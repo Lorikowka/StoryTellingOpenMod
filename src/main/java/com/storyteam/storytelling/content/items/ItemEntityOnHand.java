@@ -3,7 +3,6 @@ package com.storyteam.storytelling.content.items;
 import com.google.common.base.Suppliers;
 import com.storyteam.storytelling.api.itf.IHiddenFromJeiItem;
 import com.storyteam.storytelling.client.render.item.EntityOnHandItemRenderer;
-import com.storyteam.storytelling.init.ItemsST;
 import com.storyteam.storytelling.system.clothes.Outfit;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -103,7 +102,7 @@ public class ItemEntityOnHand extends Item implements IHiddenFromJeiItem, IRegis
    }
 
    public ItemEntityOnHand(IGeometryContainer geometry, ResourceLocation texture, String name, Consumer<AnimationSystem> startAnimations) {
-      super(ItemsST.props().stacksTo(1));
+      super(new Item.Properties().stacksTo(1));
       this.geometry = geometry;
       this.texture = texture;
       this.startAnimations = startAnimations;

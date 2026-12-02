@@ -1,8 +1,5 @@
 package com.storyteam.storytelling.mixins.minecraft;
 
-import com.storyteam.storytelling.init.ItemsST;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -51,19 +48,6 @@ public abstract class ItemFrameMixin extends HangingEntity {
          }
       } else {
          cir.setReturnValue(false);
-         cir.cancel();
-      }
-   }
-
-   @Inject(
-      method = {"interact"},
-      at = {@At("HEAD")},
-      cancellable = true
-   )
-   public void interact(Player pPlayer, InteractionHand pHand, CallbackInfoReturnable<InteractionResult> cir) {
-      if (pPlayer.isCreative() && pPlayer.isShiftKeyDown() && pPlayer.getItemInHand(pHand).is(ItemsST.STORYTELLING)) {
-         this.fixed = !this.fixed;
-         cir.setReturnValue(InteractionResult.PASS);
          cir.cancel();
       }
    }

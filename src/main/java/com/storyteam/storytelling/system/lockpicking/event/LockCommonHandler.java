@@ -1,13 +1,9 @@
 package com.storyteam.storytelling.system.lockpicking.event;
 
 import com.storyteam.storytelling.Storytelling;
-import com.storyteam.storytelling.system.lockpicking.InitLockPicking;
-import com.storyteam.storytelling.system.lockpicking.data.LockComplexity;
 import com.storyteam.storytelling.system.lockpicking.data.LockRegistryEntry;
 import com.storyteam.storytelling.system.lockpicking.data.LockState;
 import com.storyteam.storytelling.system.lockpicking.data.LockStorage;
-import com.storyteam.storytelling.system.lockpicking.items.ItemKey;
-import com.storyteam.storytelling.system.lockpicking.net.PacketOpenLockpicking;
 import com.storyteam.storytelling.system.sounds.SoundUtils;
 import com.storyteam.storytelling.util.ChatUtilST;
 import java.util.stream.Stream;
@@ -19,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed;
@@ -29,7 +24,6 @@ import net.minecraftforge.event.level.ExplosionEvent.Detonate;
 import net.minecraftforge.event.level.PistonEvent.Pre;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.LogicalSide;
-import org.zeith.hammerlib.net.Network;
 import org.zeith.hammerlib.util.java.Cast;
 
 public class LockCommonHandler {
@@ -50,26 +44,7 @@ public class LockCommonHandler {
                if (!Storytelling.BUS.post(var10)) {
                   data = var10.getData();
                   if (data != null) {
-                     ItemStack item = player.getMainHandItem();
-                     ItemKey.KeyData kd = ItemKey.getKeyData(item);
-                     if (kd != null) {
-                        if (kd.matches(data)) {
-                           if (performUnlock(sl, data, kd.getSound()) && kd.consume) {
-                              item.shrink(1);
-                           }
-                        } else {
-                           message(Component.literal("Этот ключ не подходит к замку."));
-                        }
-                     } else if (data.entry.getComplexity() == LockComplexity.IMPOSSIBLE) {
-                        message(Component.literal("Мне нужен ключ."));
-                     } else if (player.getMainHandItem().getItem() == InitLockPicking.LOCKPICK) {
-                        LockEvent.Attempt evt = new LockEvent.Attempt(data);
-                        if (!Storytelling.BUS.post(evt)) {
-                           Network.sendTo(player, new PacketOpenLockpicking(data.root, data));
-                        }
-                     } else {
-                        message(Component.literal("Мне нужен ключ или отмычка."));
-                     }
+                     message(Component.literal("Этот замок можно снять командой оператора."));
                   }
                }
             }

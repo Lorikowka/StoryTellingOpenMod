@@ -1,6 +1,5 @@
 package com.storyteam.storytelling.system.lockpicking.items;
 
-import com.storyteam.storytelling.system.lockpicking.InitLockPicking;
 import com.storyteam.storytelling.system.lockpicking.data.LockRegistryEntry;
 import java.util.Objects;
 import net.minecraft.core.GlobalPos;
@@ -51,19 +50,6 @@ public class ItemKey extends Item {
       } else {
          stack.getOrCreateTag().put("Key", keys.serializeNBT());
       }
-   }
-
-   public static ItemStack createKey(boolean consume, ResourceLocation sound, GlobalPos... positions) {
-      ItemKey.KeyData kd = new ItemKey.KeyData();
-      kd.consume = consume;
-      if (sound != null) {
-         kd.sound = sound;
-      }
-
-      kd.pos = positions;
-      ItemStack stack = InitLockPicking.KEY.getDefaultInstance();
-      setKeyData(stack, kd);
-      return stack;
    }
 
    public static class KeyData implements IAutoNBTSerializable {

@@ -1,17 +1,10 @@
 package com.storyteam.storytelling;
 
-import com.storyteam.storytelling.init.BlocksST;
-import com.storyteam.storytelling.init.ItemsST;
-import com.storyteam.storytelling.init.items.VanityArmorST;
-import com.storyteam.storytelling.system.clothes.entity.VanitySlot;
+import net.minecraft.world.item.Items;
 import org.zeith.hammerlib.api.items.CreativeTab;
-import org.zeith.hammerlib.api.items.CreativeTab.RegisterTab;
 
 public interface TabsST {
-   @RegisterTab
-   CreativeTab ITEM_GROUP = new CreativeTab(St.id("root"), b -> b.icon(ItemsST.STORYTELLING::getDefaultInstance));
-   @RegisterTab
-   CreativeTab BLOCKITEMS = new CreativeTab(St.id("blockitems"), b -> b.icon(BlocksST.BOXES.asItem()::getDefaultInstance));
-   @RegisterTab
-   CreativeTab VANITY_TAB = new CreativeTab(St.id("clothing"), b -> b.icon(VanityArmorST.LOLOWEAR.get(VanitySlot.HEAD)::getDefaultInstance));
+   CreativeTab ITEM_GROUP = new CreativeTab(St.id("root"), b -> b.icon(Items.BOOK::getDefaultInstance));
+   CreativeTab BLOCKITEMS = new CreativeTab(St.id("blockitems"), b -> b.icon(Items.BRICKS::getDefaultInstance));
+   CreativeTab VANITY_TAB = new CreativeTab(St.id("clothing"), b -> b.icon(Items.LEATHER_CHESTPLATE::getDefaultInstance));
 }

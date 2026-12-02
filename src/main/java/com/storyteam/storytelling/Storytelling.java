@@ -3,6 +3,7 @@ package com.storyteam.storytelling;
 import com.storyteam.storytelling.client.Animations;
 import com.storyteam.storytelling.compat.base.BaseCompatST;
 import com.storyteam.storytelling.content.items.ItemEntityOnHand;
+import com.storyteam.storytelling.init.ScriptTools;
 import com.storyteam.storytelling.init.ext.ExternalBlocks;
 import com.storyteam.storytelling.proxy.STClientProxy;
 import com.storyteam.storytelling.proxy.STCommonProxy;
@@ -55,6 +56,7 @@ public class Storytelling {
       PROXY.setup();
       IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
       ScriptNpcs.TYPES.register(bus);
+      ScriptTools.register(bus);
       bus.addListener(this::loadComplete);
       ItemEntityOnHand.setup();
       SystemOfSystems.construct(BUS, bus);

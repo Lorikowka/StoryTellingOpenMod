@@ -1,29 +1,18 @@
 package com.storyteam.storytelling.system.lockpicking;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.storyteam.storytelling.events.base.GatherSTSubcommandsEvent;
-import com.storyteam.storytelling.mixins.minecraft.GiveCommandAccessor;
 import com.storyteam.storytelling.system.lockpicking.data.LockComplexity;
 import com.storyteam.storytelling.system.lockpicking.data.LockEntry;
 import com.storyteam.storytelling.system.lockpicking.data.LockRegistryEntry;
 import com.storyteam.storytelling.system.lockpicking.data.LockStorage;
-import com.storyteam.storytelling.system.lockpicking.items.ItemKey;
-import java.util.List;
 import java.util.Map.Entry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
-import net.minecraft.commands.arguments.item.ItemInput;
-import net.minecraft.commands.synchronization.SuggestionProviders;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -31,60 +20,17 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.ClickEvent.Action;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.server.command.EnumArgument;
 
 public class CommandLock {
-   public static int giveKey(CommandContext<CommandSourceStack> cs, boolean consume, ResourceLocation sound, BlockPos pos) throws CommandSyntaxException {
-      ServerPlayer player = ((CommandSourceStack)cs.getSource()).getPlayerOrException();
-      ItemStack stack = ItemKey.createKey(consume, sound, GlobalPos.of(player.level().dimension(), pos));
-
-      try {
-         return GiveCommandAccessor.giveItem((CommandSourceStack)cs.getSource(), new ItemInput(stack.getItemHolder(), stack.getTag()), List.of(player), 1);
-      } catch (Throwable var7) {
-         var7.printStackTrace();
-         return 0;
-      }
-   }
-
    @SubscribeEvent
    public static void register(GatherSTSubcommandsEvent e) {
       e.register(
-         ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
+         ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                                  "lock"
                               )
-                              .then(
-                                 ((LiteralArgumentBuilder)Commands.literal("give-key")
-                                       .then(
-                                          ((RequiredArgumentBuilder)Commands.argument("consume", BoolArgumentType.bool())
-                                                .then(
-                                                   Commands.argument("sound", ResourceLocationArgument.id())
-                                                      .suggests(SuggestionProviders.AVAILABLE_SOUNDS)
-                                                      .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(cs -> {
-                                                         boolean consume = BoolArgumentType.getBool(cs, "consume");
-                                                         ResourceLocation sound = ResourceLocationArgument.getId(cs, "sound");
-                                                         BlockPos pos = BlockPosArgument.getBlockPos(cs, "pos");
-                                                         return giveKey(cs, consume, sound, pos);
-                                                      }))
-                                                ))
-                                             .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(cs -> {
-                                                boolean consume = BoolArgumentType.getBool(cs, "consume");
-                                                ResourceLocation sound = null;
-                                                BlockPos pos = BlockPosArgument.getBlockPos(cs, "pos");
-                                                return giveKey(cs, consume, sound, pos);
-                                             }))
-                                       ))
-                                    .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(cs -> {
-                                       boolean consume = true;
-                                       ResourceLocation sound = null;
-                                       BlockPos pos = BlockPosArgument.getBlockPos(cs, "pos");
-                                       return giveKey(cs, consume, sound, pos);
-                                    }))
-                              ))
                            .then(
                               Commands.literal("create")
                                  .then(

@@ -3,7 +3,6 @@ package com.storyteam.storytelling.init;
 import com.google.common.base.Suppliers;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
-import com.storyteam.storytelling.TabsST;
 import com.storyteam.storytelling.content.fluids.FluidTypePinkWater;
 import com.storyteam.storytelling.content.fluids.FluidTypeTopiGoo;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -33,8 +32,6 @@ public interface FluidsST {
       t -> t.withRenderType(() -> RenderType::translucent)
             .propertyModifier(p -> p.tickRate(7))
             .withBlock(FluidTypeTopiGoo.TopiLiquidBlock::new)
-            .withBucket()
-            .addToTab(TabsST.ITEM_GROUP)
             .addFluidTags(List.of())
    );
    @RegistryName("pink_water")
@@ -44,8 +41,6 @@ public interface FluidsST {
       t -> t.withRenderType(() -> RenderType::translucent)
             .propertyModifier(p -> p.tickRate(7))
             .withBlock(FluidTypePinkWater.PinkWaterBlock::new)
-            .withBucket()
-            .addToTab(TabsST.ITEM_GROUP)
             .addFluidTags(List.of(FluidTags.WATER))
    );
    int TOTAL_FLUID_COUNT = FluidsST.Ids.TYPE_REGISTRY.size();

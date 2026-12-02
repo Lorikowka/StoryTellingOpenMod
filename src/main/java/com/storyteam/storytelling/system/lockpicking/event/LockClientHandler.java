@@ -164,7 +164,7 @@ public class LockClientHandler {
 
    private static void renderLock(ItemRenderer renderer, LockRegistryEntry data, PoseStack poseStack) {
       renderer.renderStatic(
-         data.entry.getComplexity().display.get().getDefaultInstance(),
+         net.minecraft.world.item.Items.TRIPWIRE_HOOK.getDefaultInstance(),
          ItemDisplayContext.GUI,
          15728880,
          OverlayTexture.NO_OVERLAY,

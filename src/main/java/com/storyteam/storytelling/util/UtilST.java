@@ -5,9 +5,7 @@ import com.mojang.serialization.JsonOps;
 import com.storyteam.storytelling.Storytelling;
 import com.storyteam.storytelling.client.render.entity.SimpleBedrockModel;
 import com.storyteam.storytelling.client.render.entity.def.ModelConfiguration;
-import com.storyteam.storytelling.content.items.ItemMissing;
 import com.storyteam.storytelling.init.EntitiesST;
-import com.storyteam.storytelling.init.ItemsST;
 import com.storyteam.storytelling.system.currency.content.entities.EidosEntity;
 import com.storyteam.storytelling.util.data.buffered.BufferedData;
 import java.text.CompactNumberFormat;
@@ -83,7 +81,7 @@ public class UtilST {
 
    public static ItemStack createStack(ResourceLocation id, int count) {
       Item i = (Item)ForgeRegistries.ITEMS.getValue(id);
-      return i != Items.AIR ? new ItemStack(i, count) : ItemMissing.createMissing(id, count);
+      return i != null && i != Items.AIR ? new ItemStack(i, count) : ItemStack.EMPTY;
    }
 
    public static ItemStack createStack(ResourceLocation id) {
@@ -100,7 +98,7 @@ public class UtilST {
 
    public static ItemStack createStackOrDefault(String id, Supplier<ItemStack> defaultStack) {
       ItemStack st = createStack(id, 1);
-      return !st.isEmpty() && !st.is(ItemsST.MISSING) ? st : defaultStack.get();
+      return !st.isEmpty() ? st : defaultStack.get();
    }
 
    public static <T> Supplier<T> bufferSupplier(Supplier<T> supplier) {
@@ -237,7 +235,7 @@ public class UtilST {
 
    public static ItemStack parseCraftTweakerItem(String str, int count) {
       ItemStack stack = parseCraftTweakerItem(str);
-      stack.setCount(count);
+      if (!stack.isEmpty()) stack.setCount(count);
       return stack;
    }
 
@@ -250,8 +248,8 @@ public class UtilST {
          idMatcher.find();
          String id = idMatcher.group(1);
          Item item = (Item)ForgeRegistries.ITEMS.getValue(Resources.location(id));
-         if (item == null) {
-            return ItemsST.MISSING.getDefaultInstance();
+         if (item == null || item == Items.AIR) {
+            return ItemStack.EMPTY;
          } else {
             ItemStack stack = item.getDefaultInstance();
             if (nbtMatcher.find()) {
@@ -270,7 +268,7 @@ public class UtilST {
       } catch (Exception var12) {
          Storytelling.LOG.info("Couldn't deserialize itemstack: " + str);
          var12.printStackTrace();
-         return ItemsST.MISSING.getDefaultInstance();
+         return ItemStack.EMPTY;
       }
    }
 
