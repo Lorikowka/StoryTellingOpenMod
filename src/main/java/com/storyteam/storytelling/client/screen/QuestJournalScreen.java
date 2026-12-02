@@ -12,12 +12,12 @@ import net.minecraft.util.FormattedCharSequence;
 
 /** Two-pane quest journal based on the original Storytelling quest textures. */
 public final class QuestJournalScreen extends Screen {
-   private static final ResourceLocation BACKGROUND = St.tx("gui/quests/bg");
-   private static final ResourceLocation BUTTON = St.tx("gui/quests/button");
-   private static final ResourceLocation TASK_LINE = St.tx("gui/quests/quest_task_line");
-   private static final ResourceLocation CURRENT = St.tx("gui/quests/quests_current");
-   private static final ResourceLocation COMPLETED = St.tx("gui/quests/quests_completed");
-   private static final ResourceLocation FAILED = St.tx("gui/quests/quests_failed");
+   private static final ResourceLocation BACKGROUND = questTexture("bg");
+   private static final ResourceLocation BUTTON = questTexture("button");
+   private static final ResourceLocation TASK_LINE = questTexture("quest_task_line");
+   private static final ResourceLocation CURRENT = questTexture("quests_current");
+   private static final ResourceLocation COMPLETED = questTexture("quests_completed");
+   private static final ResourceLocation FAILED = questTexture("quests_failed");
    private static final int DESIGN_WIDTH = 640;
    private static final int DESIGN_HEIGHT = 360;
    private static final int PANEL_X = 282;
@@ -42,6 +42,16 @@ public final class QuestJournalScreen extends Screen {
    private float screenScale;
    private float screenX;
    private float screenY;
+   private boolean textured;
+
+   private static ResourceLocation questTexture(String name) {
+      return St.tx((EngineProfile.engineOnly() ? "gui/engine/quests/" : "gui/quests/") + name);
+   }
+
+   @Override protected void init() {
+      textured = !EngineProfile.engineOnly() ||
+         EngineGuiTextures.available(minecraft, BACKGROUND, BUTTON, TASK_LINE, CURRENT, COMPLETED, FAILED);
+   }
 
    public QuestJournalScreen(List<QuestJournal.Entry> entries) {
       super(Component.literal("Журнал заданий"));
@@ -98,7 +108,7 @@ public final class QuestJournalScreen extends Screen {
       graphics.pose().scale(screenScale, screenScale, 1);
 
       graphics.fill(0, 0, 206, DESIGN_HEIGHT, 0x55000000);
-      if (EngineProfile.engineOnly()) {
+      if (!textured) {
          panel(graphics, PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT, false);
       } else {
          sprite(graphics, BACKGROUND, PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT,
@@ -129,7 +139,7 @@ public final class QuestJournalScreen extends Screen {
          int x = 64 + i * 36;
          boolean hover = mouseX >= x && mouseX < x + 28 && mouseY >= 0 && mouseY < 30;
          int state = tabs[i] == tab ? 46 : hover ? 23 : 0;
-         if (EngineProfile.engineOnly()) {
+         if (!textured) {
             panel(graphics, x, 0, 28, 30, tabs[i] == tab || hover);
             drawText(graphics, i == 0 ? "›" : i == 1 ? "✓" : "×", x + 14, 9, 1.4F, 0xF4F8FC, true);
          } else {
@@ -146,7 +156,7 @@ public final class QuestJournalScreen extends Screen {
          QuestJournal.Entry entry = shown.get(row + listScroll);
          int rowY = LIST_Y + row * LIST_STEP;
          int state = row + listScroll == selected ? 70 : 0;
-         if (EngineProfile.engineOnly()) {
+         if (!textured) {
             panel(graphics, LIST_X, rowY, LIST_WIDTH, LIST_HEIGHT, row + listScroll == selected);
          } else {
             sprite(graphics, BUTTON, LIST_X, rowY, LIST_WIDTH, LIST_HEIGHT,
@@ -199,7 +209,7 @@ public final class QuestJournalScreen extends Screen {
          if (i == focus && y + 18 >= CONTENT_TOP && y < CONTENT_BOTTOM) {
             int x = PANEL_X + 21 + (task.child() ? 16 : 0);
             int width = task.child() ? 289 : 305;
-            if (EngineProfile.engineOnly()) {
+            if (!textured) {
                graphics.fill(x, Math.max(y, CONTENT_TOP), x + width, Math.min(y + 18, CONTENT_BOTTOM), 0xFF253E50);
             } else {
                sprite(graphics, TASK_LINE, x, y, width, 18, 0, 0, 225, 16, 225, 16);

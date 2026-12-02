@@ -335,7 +335,21 @@ if (providers.gradleProperty('engineOnly').isPresent()) {
     def engineFiles = Set.of(
         'assets/storytelling/lang/en_us.json',
         'assets/storytelling/lang/ru_ru.json',
-        'assets/storytelling/models/item/script_reloader.json'
+        'assets/storytelling/models/item/script_reloader.json',
+        'assets/storytelling/textures/gui/engine/dialog/answer_bottom.png',
+        'assets/storytelling/textures/gui/engine/dialog/answer_bottom_selected.png',
+        'assets/storytelling/textures/gui/engine/dialog/answer_mid.png',
+        'assets/storytelling/textures/gui/engine/dialog/answer_mid_selected.png',
+        'assets/storytelling/textures/gui/engine/dialog/answer_top.png',
+        'assets/storytelling/textures/gui/engine/dialog/answer_top_selected.png',
+        'assets/storytelling/textures/gui/engine/dialog/dialog_name.png',
+        'assets/storytelling/textures/gui/engine/dialog/dialog_shadow.png',
+        'assets/storytelling/textures/gui/engine/quests/bg.png',
+        'assets/storytelling/textures/gui/engine/quests/button.png',
+        'assets/storytelling/textures/gui/engine/quests/quest_task_line.png',
+        'assets/storytelling/textures/gui/engine/quests/quests_completed.png',
+        'assets/storytelling/textures/gui/engine/quests/quests_current.png',
+        'assets/storytelling/textures/gui/engine/quests/quests_failed.png'
     )
     tasks.named('processResources', ProcessResources).configure {
         inputs.property('engineOnlyResources', engineFiles.sort())

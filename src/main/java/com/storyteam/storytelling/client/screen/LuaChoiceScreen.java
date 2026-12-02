@@ -17,8 +17,8 @@ import org.zeith.hammerlib.net.Network;
 
 /** Lua choices styled after the original Storytelling dialog, without its old dialog lifecycle. */
 public final class LuaChoiceScreen extends Screen {
-   private static final ResourceLocation SHADOW = St.tx("gui/dialog/dialog_shadow");
-   private static final ResourceLocation NAMEPLATE = St.tx("gui/dialog/dialog_name");
+   private static final ResourceLocation SHADOW = dialogTexture("dialog_shadow");
+   private static final ResourceLocation NAMEPLATE = dialogTexture("dialog_name");
    private static final int TEXT_COLOR = 0x42C7FF;
    private final int scriptId;
    private final int actionIndex;
@@ -26,6 +26,7 @@ public final class LuaChoiceScreen extends Screen {
    private final List<ChoiceButton> buttons = new ArrayList<>();
    private int contentHeight;
    private int scroll;
+   private boolean textured;
 
    public LuaChoiceScreen(int scriptId, int actionIndex, String prompt, String[] labels) {
       super(Component.literal(prompt));
@@ -38,13 +39,20 @@ public final class LuaChoiceScreen extends Screen {
       return this.scriptId == scriptId && this.actionIndex == actionIndex;
    }
 
+   private static ResourceLocation dialogTexture(String name) {
+      return St.tx((EngineProfile.engineOnly() ? "gui/engine/dialog/" : "gui/dialog/") + name);
+   }
+
    @Override protected void init() {
+      textured = !EngineProfile.engineOnly() || EngineGuiTextures.available(minecraft, SHADOW, NAMEPLATE,
+         ChoiceButton.TOP, ChoiceButton.MID, ChoiceButton.BOTTOM,
+         ChoiceButton.TOP_SELECTED, ChoiceButton.MID_SELECTED, ChoiceButton.BOTTOM_SELECTED);
       buttons.clear();
       int y = 8;
       for (int i = 0; i < labels.length; i++) {
          if (labels[i] == null) continue;
          int number = i + 1;
-         ChoiceButton button = new ChoiceButton(8, y, Component.literal(number + ". " + labels[i]), b -> {
+         ChoiceButton button = new ChoiceButton(8, y, Component.literal(number + ". " + labels[i]), textured, b -> {
             Network.sendToServer(new PacketLuaChoiceSelection(scriptId, actionIndex, number));
             onClose();
          });
@@ -72,17 +80,13 @@ public final class LuaChoiceScreen extends Screen {
    }
 
    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-      if (EngineProfile.engineOnly()) {
+      if (!textured) {
          graphics.fill(0, height - 79, width, height, 0xEB101C28);
          graphics.fill(0, height - 79, width, height - 78, 0xFF3B647E);
       } else {
          int shadowHeight = Math.min(270, height);
-         RenderTools.bindText(SHADOW);
-         RenderTools.blitWithBlend(graphics, 0, height - shadowHeight, width, shadowHeight,
-            0, 0, 480, 270, 480, 270, 1);
-         RenderTools.bindText(NAMEPLATE);
-         RenderTools.blitWithBlend(graphics, 28, height - 62, 103, 3,
-            0, 0, 103, 3, 103, 3, 1);
+         drawTexture(graphics, SHADOW, 0, height - shadowHeight, width, shadowHeight, 480, 270);
+         drawTexture(graphics, NAMEPLATE, 28, height - 62, 103, 3, 103, 3);
       }
       graphics.drawCenteredString(font, Component.literal("ВЫБОР"), 80, height - 72, TEXT_COLOR);
       List<FormattedCharSequence> prompt = font.split(title, Math.max(100, width - 160));
@@ -94,19 +98,32 @@ public final class LuaChoiceScreen extends Screen {
       graphics.disableScissor();
    }
 
+   private static void drawTexture(GuiGraphics graphics, ResourceLocation texture, int x, int y,
+                                   int width, int height, int texWidth, int texHeight) {
+      if (EngineProfile.engineOnly()) {
+         EngineGuiTextures.blit(graphics, texture, x, y, width, height, texWidth, texHeight);
+      } else {
+         RenderTools.bindText(texture);
+         RenderTools.blitWithBlend(graphics, x, y, width, height, 0, 0, texWidth, texHeight, texWidth, texHeight, 1);
+      }
+   }
+
    @Override public boolean isPauseScreen() { return false; }
 
    private static final class ChoiceButton extends Button {
-      private static final ResourceLocation TOP = St.tx("gui/dialog/answer_top");
-      private static final ResourceLocation MID = St.tx("gui/dialog/answer_mid");
-      private static final ResourceLocation BOTTOM = St.tx("gui/dialog/answer_bottom");
-      private static final ResourceLocation TOP_SELECTED = St.tx("gui/dialog/answer_top_selected");
-      private static final ResourceLocation MID_SELECTED = St.tx("gui/dialog/answer_mid_selected");
-      private static final ResourceLocation BOTTOM_SELECTED = St.tx("gui/dialog/answer_bottom_selected");
+      private static final ResourceLocation TOP = dialogTexture("answer_top");
+      private static final ResourceLocation MID = dialogTexture("answer_mid");
+      private static final ResourceLocation BOTTOM = dialogTexture("answer_bottom");
+      private static final ResourceLocation TOP_SELECTED = dialogTexture("answer_top_selected");
+      private static final ResourceLocation MID_SELECTED = dialogTexture("answer_mid_selected");
+      private static final ResourceLocation BOTTOM_SELECTED = dialogTexture("answer_bottom_selected");
       private final List<FormattedCharSequence> lines;
 
-      ChoiceButton(int x, int y, Component label, OnPress onPress) {
+      private final boolean textured;
+
+      ChoiceButton(int x, int y, Component label, boolean textured, OnPress onPress) {
          super(x, y, 166, buttonHeight(label), label, onPress, DEFAULT_NARRATION);
+         this.textured = textured;
          lines = Minecraft.getInstance().font.split(label, 139);
       }
 
@@ -116,7 +133,7 @@ public final class LuaChoiceScreen extends Screen {
 
       @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
          boolean selected = isHoveredOrFocused();
-         if (EngineProfile.engineOnly()) {
+         if (!textured) {
             int x = getX(), y = getY();
             graphics.fill(x, y, x + getWidth(), y + getHeight(), selected ? 0xFF5ABCE4 : 0xFF385569);
             graphics.fill(x + 1, y + 1, x + getWidth() - 1, y + getHeight() - 1,
@@ -135,9 +152,7 @@ public final class LuaChoiceScreen extends Screen {
 
       private void drawSegment(GuiGraphics graphics, ResourceLocation texture, int y, int segmentHeight) {
          if (segmentHeight <= 0) return;
-         RenderTools.bindText(texture);
-         RenderTools.blitWithBlend(graphics, getX(), y, 166, segmentHeight,
-            0, 0, 166, 16, 166, 16, 1);
+         drawTexture(graphics, texture, getX(), y, 166, segmentHeight, 166, 16);
       }
    }
 }
