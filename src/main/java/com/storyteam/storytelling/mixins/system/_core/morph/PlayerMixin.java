@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.mixins.system._core.morph;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.google.common.base.MoreObjects;
 import com.storyteam.storytelling.api.animations.AnimationWithCondition;
 import com.storyteam.storytelling.init.BindsST;
@@ -73,6 +74,7 @@ public abstract class PlayerMixin extends LivingEntity implements IAnimatedPlaye
       at = {@At("HEAD")}
    )
    protected void ST_tick(CallbackInfo ci) {
+      if (EngineProfile.engineOnly()) return;
       String tfs = (String)this.entityData.get(ST$DATA_MORPH);
       PlayerMorph tf = tfs != null && !tfs.isBlank() ? (PlayerMorph)MorphSystem.playerMorphs().getValue(Resources.location(tfs)) : MorphsST.NONE;
       if (tf != this.st$trackedTf) {
@@ -125,6 +127,7 @@ public abstract class PlayerMixin extends LivingEntity implements IAnimatedPlaye
 
    @Override
    public void morphInto(PlayerMorph transformation) {
+      if (EngineProfile.engineOnly()) return;
       if (transformation == null) {
          transformation = MorphsST.NONE;
       }
@@ -140,7 +143,7 @@ public abstract class PlayerMixin extends LivingEntity implements IAnimatedPlaye
 
    @Override
    public boolean isPlayerMotionBlocked() {
-      return this.getMorph().equals(MorphsST8.HEAD) && !this.isCreative() && !this.isSpectator()
+      return !EngineProfile.engineOnly() && this.getMorph().equals(MorphsST8.HEAD) && !this.isCreative() && !this.isSpectator()
          || this.getUnsavedProperties().opt(AnimationWithCondition.DEAD).orElse(false)
          || (Boolean)this.entityData.get(ST$DATA_IS_FROZEN);
    }
@@ -160,6 +163,7 @@ public abstract class PlayerMixin extends LivingEntity implements IAnimatedPlaye
       at = {@At("HEAD")}
    )
    private void ST$saveMorph(CompoundTag pCompound, CallbackInfo ci) {
+      if (EngineProfile.engineOnly()) return;
       pCompound.putString("StorytellingMorph", Objects.toString(MorphSystem.playerMorphs().getKey(this.getMorph())));
    }
 
@@ -168,6 +172,7 @@ public abstract class PlayerMixin extends LivingEntity implements IAnimatedPlaye
       at = {@At("HEAD")}
    )
    private void ST$readMorph(CompoundTag pCompound, CallbackInfo ci) {
+      if (EngineProfile.engineOnly()) return;
       if (pCompound.contains("StorytellingMorph", 8)) {
          this.entityData.set(ST$DATA_MORPH, pCompound.getString("StorytellingMorph"));
       }
@@ -179,6 +184,7 @@ public abstract class PlayerMixin extends LivingEntity implements IAnimatedPlaye
       cancellable = true
    )
    private void ST$modifyEyeHeight(Pose pPose, EntityDimensions pSize, CallbackInfoReturnable<Float> cir) {
+      if (EngineProfile.engineOnly()) return;
       PlayerMorph m = this.getMorph();
       if (m != null) {
          Float ret = (Float)m.getEyeHeight().apply((Player)Cast.cast(this), pPose);
@@ -196,6 +202,7 @@ public abstract class PlayerMixin extends LivingEntity implements IAnimatedPlaye
       cancellable = true
    )
    public void getSpeed(CallbackInfoReturnable<Float> cir) {
+      if (EngineProfile.engineOnly()) return;
       Player deez = (Player)(Object)this;
       float speed = Optional.ofNullable(BindsST.overrideSpeed).orElse((float)deez.getAttributeValue(Attributes.MOVEMENT_SPEED));
       if (((IAnimatedPlayer)deez).getMorph().equals(MorphsST8.SPOODER) && !deez.isCreative() && !deez.isSpectator()) {
@@ -211,6 +218,7 @@ public abstract class PlayerMixin extends LivingEntity implements IAnimatedPlaye
       cancellable = true
    )
    public void isSwimming(CallbackInfoReturnable<Boolean> cir) {
+      if (EngineProfile.engineOnly()) return;
       if (this.getMorph().equals(MorphsST8.SPOODER)) {
          cir.setReturnValue(false);
       }

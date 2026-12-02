@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.system._core.morph.client;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -265,6 +266,7 @@ public class PlayerBedrockModel extends PlayerModel<AbstractClientPlayer> implem
 
    @SubscribeEvent
    public static void refreshGeo(RefreshStaleModelsEvent e) {
+      if (EngineProfile.engineOnly()) return;
       MODEL_MAP.clear();
 
       for (PlayerMorph tf : MorphSystem.playerMorphs()) {

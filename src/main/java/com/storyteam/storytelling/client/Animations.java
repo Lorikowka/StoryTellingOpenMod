@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.client;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 import com.storyteam.storytelling.api.Since;
@@ -57,6 +58,7 @@ public class Animations implements AnimationsST8, AnimationsST7, AnimationsST6, 
    };
 
    public static Stream<AnimationWithMetadata> animations() {
+      if (EngineProfile.engineOnly()) return Stream.empty();
       Set<Class<?>> all = new HashSet<>();
       downstepWithInnerClasses(Animations.class, all::add);
       all.remove(Animations.class);
@@ -157,17 +159,19 @@ public class Animations implements AnimationsST8, AnimationsST7, AnimationsST6, 
    }
 
    static {
-      log.info("Detected {} animations.", animations().count());
-      downstepWithInnerClasses(Animations.class, cls -> {
-         log.info("Animations sub-class detected: {}", cls);
-         if (cls.isInterface()) {
-            Proxy.newProxyInstance(cls.getClassLoader(), new Class[]{cls}, (proxy, method, args) -> null);
-         } else {
-            try {
-               cls.getDeclaredConstructor().newInstance();
-            } catch (ReflectiveOperationException var2) {
+      if (!EngineProfile.engineOnly()) {
+         log.info("Detected {} animations.", animations().count());
+         downstepWithInnerClasses(Animations.class, cls -> {
+            log.info("Animations sub-class detected: {}", cls);
+            if (cls.isInterface()) {
+               Proxy.newProxyInstance(cls.getClassLoader(), new Class[]{cls}, (proxy, method, args) -> null);
+            } else {
+               try {
+                  cls.getDeclaredConstructor().newInstance();
+               } catch (ReflectiveOperationException var2) {
+               }
             }
-         }
-      });
+         });
+      }
    }
 }

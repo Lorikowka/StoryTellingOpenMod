@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.mixins.minecraft;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.Storytelling;
 import com.storyteam.storytelling.events.base.CheckHurtEvent;
 import com.storyteam.storytelling.events.base.DismountEvent;
@@ -29,6 +30,7 @@ public abstract class PlayerMixin extends LivingEntity {
       at = {@At("RETURN")}
    )
    private static void createAttributes(CallbackInfoReturnable<Builder> cir) {
+      if (EngineProfile.engineOnly()) return;
       Builder builder = (Builder)cir.getReturnValue();
       builder.add(AttributesST.LEVELING_VIGOR);
       builder.add(AttributesST.LEVELING_ENDURANCE);

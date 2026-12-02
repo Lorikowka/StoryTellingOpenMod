@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.client.content.overlays;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -94,12 +95,17 @@ public class MessageOverlay implements IGuiOverlay {
          guiGraphics.pose().pushPose();
          RenderSystem.enableBlend();
          if (!NpcPortraits.draw(guiGraphics, currentMessage.speaker(), x + 3, y + height / 2 - ICON_SIZE / 2, ICON_SIZE, alpha)) {
-            String icon = currentMessage.speaker().startsWith("glb:") ? "unknown" : currentMessage.speaker();
-            ResourceLocation iconRL = St.id("textures/gui/chat/" + icon + ".png");
-            RenderSystem.setShaderTexture(0, iconRL);
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-            guiGraphics.blit(iconRL, x + 3, y + height / 2 - ICON_SIZE / 2, 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, 20, 20);
+            if (EngineProfile.engineOnly()) {
+               guiGraphics.drawCenteredString(gui.getFont(), "?", x + 13, y + height / 2 - 4,
+                  Math.max(4, (int)(alpha * 255)) << 24 | 0xFFFFFF);
+            } else {
+               String icon = currentMessage.speaker().startsWith("glb:") ? "unknown" : currentMessage.speaker();
+               ResourceLocation iconRL = St.id("textures/gui/chat/" + icon + ".png");
+               RenderSystem.setShaderTexture(0, iconRL);
+               RenderSystem.setShader(GameRenderer::getPositionTexShader);
+               RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
+               guiGraphics.blit(iconRL, x + 3, y + height / 2 - ICON_SIZE / 2, 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, 20, 20);
+            }
          }
          RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
          RenderSystem.disableBlend();

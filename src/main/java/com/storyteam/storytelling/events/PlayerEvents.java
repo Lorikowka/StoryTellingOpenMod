@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.events;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.init.AttributesST;
 import java.util.UUID;
 import net.minecraftforge.event.TickEvent.PlayerTickEvent;
@@ -12,6 +13,7 @@ public class PlayerEvents {
 
    @SubscribeEvent
    public static void playerJoinEvent(PlayerTickEvent event) {
+      if (EngineProfile.engineOnly()) return;
       if (!event.side.isClient()) {
          if (event.player.tickCount - event.player.getLastHurtByMobTimestamp() > 300 && event.player.getAttributeBaseValue(AttributesST.POISE) < 0.0) {
             if (event.player.getAttribute(AttributesST.POISE) == null) {

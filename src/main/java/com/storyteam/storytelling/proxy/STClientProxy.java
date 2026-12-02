@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.proxy;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.Storytelling;
 import com.storyteam.storytelling.api.itf.IStoryEntity;
 import com.storyteam.storytelling.client.model.ArmorModelHolder;
@@ -44,7 +45,7 @@ public class STClientProxy extends STCommonProxy implements IClientProxy {
    @Override
    public void setup() {
       super.setup();
-      FMLJavaModLoadingContext.get().getModEventBus().addListener(this::clientSetup);
+      if (!EngineProfile.engineOnly()) FMLJavaModLoadingContext.get().getModEventBus().addListener(this::clientSetup);
    }
 
    private void clientSetup(FMLClientSetupEvent t) {

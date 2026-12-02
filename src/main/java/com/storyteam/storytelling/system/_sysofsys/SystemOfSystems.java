@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.system._sysofsys;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.St;
 import java.lang.annotation.ElementType;
 import java.util.HashSet;
@@ -25,7 +26,7 @@ public class SystemOfSystems {
    @Generated
    private static final Logger log = LoggerFactory.getLogger(SystemOfSystems.class);
    private static final boolean ANIM_GAMETEST = Boolean.parseBoolean(System.getProperty("storytelling.anim.gametest"));
-   private static final List<ISystem> REGISTRY = ANIM_GAMETEST
+   private static final List<ISystem> REGISTRY = ANIM_GAMETEST || EngineProfile.engineOnly()
       ? List.of()
       : ScanDataHelper.lookupAnnotatedObjects(SystemRoot.class)
          .stream()
@@ -40,6 +41,7 @@ public class SystemOfSystems {
    }
 
    public static void construct(IEventBus gameBus, IEventBus modBus) {
+      if (EngineProfile.engineOnly()) return;
       Set<String> declaredSimplyRegisters = new HashSet<>();
 
       for (ISystem reg : REGISTRY) {

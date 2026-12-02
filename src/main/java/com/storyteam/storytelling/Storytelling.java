@@ -58,7 +58,7 @@ public class Storytelling {
       ScriptNpcs.TYPES.register(bus);
       ScriptTools.register(bus);
       bus.addListener(this::loadComplete);
-      ItemEntityOnHand.setup();
+      if (!EngineProfile.engineOnly()) ItemEntityOnHand.setup();
       SystemOfSystems.construct(BUS, bus);
 
       for (BaseCompatST c : COMPATS.getActive()) {
@@ -71,15 +71,17 @@ public class Storytelling {
 
    private void loadComplete(FMLLoadCompleteEvent e) {
       long bootupTime = ManagementFactory.getRuntimeMXBean().getUptime();
-      ExternalBlocks.setup();
-      ExternalBlocks.bind();
+      if (!EngineProfile.engineOnly()) {
+         ExternalBlocks.setup();
+         ExternalBlocks.bind();
+      }
       LOG.info("Minecraft loaded in {} seconds.", new DecimalFormat("#.###").format((double)bootupTime / 1000.0));
       if (Boolean.parseBoolean(System.getProperty("runability", "false"))) {
          System.exit(0);
       }
 
-      Animations.getAnimationMap();
-      if (!MISSING_FILES.isEmpty()) {
+      if (!EngineProfile.engineOnly()) Animations.getAnimationMap();
+      if (!EngineProfile.engineOnly() && !MISSING_FILES.isEmpty()) {
          StackTraceElement[] ste = new StackTraceElement[]{
             new StackTraceElement(Storytelling.class.getSimpleName(), "loadComplete", "Storytelling.java", 100500)
          };

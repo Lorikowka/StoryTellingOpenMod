@@ -2,6 +2,7 @@ package com.storyteam.storytelling.events;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.storyteam.storytelling.St;
+import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.client.content.overlays.BlackoutBelowChatOverlay;
 import com.storyteam.storytelling.client.content.overlays.BlackoutOverlay;
 import com.storyteam.storytelling.client.content.overlays.BlinkOverlay;
@@ -37,11 +38,13 @@ public class ClientModEvents {
 
    @SubscribeEvent
    public static void clientSetup(FMLClientSetupEvent e) {
+      if (EngineProfile.engineOnly()) return;
       e.enqueueWork(() -> FlowguiShaderRegistry.register(St.id("translucent"), ClientModEvents::noDiscardPositionColorTex));
    }
 
    @SubscribeEvent
    public static void shaderRegistry(RegisterShadersEvent event) throws IOException {
+      if (EngineProfile.engineOnly()) return;
       event.registerShader(
          new ShaderInstance(event.getResourceProvider(), St.id("position_color_tex"), DefaultVertexFormat.POSITION_COLOR_TEX),
          inst -> POSITION_COLOR_TEX_NO_DISCARD = inst

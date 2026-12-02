@@ -329,3 +329,24 @@ tasks.named('processResources', ProcessResources).configure {
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+// Stage the engine profile separately; the regular artifact remains unchanged.
+if (providers.gradleProperty('engineOnly').isPresent()) {
+    def engineFiles = Set.of(
+        'assets/storytelling/lang/en_us.json',
+        'assets/storytelling/lang/ru_ru.json',
+        'assets/storytelling/models/item/script_reloader.json'
+    )
+    tasks.named('processResources', ProcessResources).configure {
+        inputs.property('engineOnlyResources', engineFiles.sort())
+        exclude { entry ->
+            def path = entry.relativePath.pathString
+            (path.startsWith('assets/') || path.startsWith('data/')) &&
+                (entry.isDirectory() ? !engineFiles.any { it.startsWith(path + '/') } : !engineFiles.contains(path))
+        }
+        from 'src/engineOnly/resources'
+    }
+    tasks.named('jar', Jar).configure {
+        archiveClassifier = 'engine-only'
+    }
+}

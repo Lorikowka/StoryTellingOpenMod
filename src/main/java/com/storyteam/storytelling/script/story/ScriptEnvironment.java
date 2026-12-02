@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.script.story;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.Storytelling;
 import com.storyteam.storytelling.client.content.overlays.Message;
 import com.storyteam.storytelling.api.Script;
@@ -335,7 +336,9 @@ public class ScriptEnvironment {
          this.luaStoryFiles.clear();
          Int2ObjectMap<Class<? extends ScriptInstance>> mapped = new Int2ObjectOpenHashMap();
 
-         for (Class<? extends ScriptInstance> type : ScanDataHelper.lookupAnnotatedTypes(Script.class, ScriptInstance.class)) {
+         List<Class<? extends ScriptInstance>> javaScripts = EngineProfile.engineOnly()
+            ? List.of() : ScanDataHelper.lookupAnnotatedTypes(Script.class, ScriptInstance.class);
+         for (Class<? extends ScriptInstance> type : javaScripts) {
             int id = type.getAnnotation(Script.class).value();
             if (mapped.containsKey(id)) {
                throw new RuntimeException("Duplicate script id: " + id + ". Conflicting types: " + mapped.get(id) + " and " + type);

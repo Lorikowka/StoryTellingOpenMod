@@ -21,6 +21,8 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
 
 Актуальная сводка проекта и подготовки беты: [состояние на 28 ноября 2026 года](docs/project-state-2026-11-28.md). Подробная история: [отчёт alpha.66](docs/progress-report-alpha66.md). Дальнейшие шаги: [план развития](docs/engine-expansion-plan.md). Формат новых пакетов: [Story Pack API 1](docs/story-pack-format.md). Повторное создание NPC: [шаблоны и экземпляры](docs/lua-npc-instances.md). Области переменных: [долговременное состояние](docs/lua-persistent-state.md).
 
+Для нового тестового мира можно собрать [профиль engine-only](docs/engine-only-profile.md) без ресурсов старой карты.
+
 При новой установке Lua-сценарии находятся в папке игры `TellingEngine/scripts`, а GLB-модели NPC — в `TellingEngine/assets/models`. Если уже существует папка `ST`, мод продолжает использовать `ST/scripts` и `ST/assets/models` без переноса или удаления файлов. Подробности: [docs/story-packs.md](docs/story-packs.md).
 
 В родительском каталоге находятся прежние материалы исследования и отдельный экспериментальный `storytelling_rewrite`; они не входят в сборку этого проекта.

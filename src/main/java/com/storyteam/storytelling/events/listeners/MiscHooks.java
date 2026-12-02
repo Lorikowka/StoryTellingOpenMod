@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.events.listeners;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.api.itf.IStoryEntity;
 import com.storyteam.storytelling.util.ScriptUtils;
 import java.util.Collection;
@@ -33,6 +34,7 @@ public class MiscHooks {
       priority = EventPriority.HIGHEST
    )
    public static void onRealDimensionChange(PlayerChangedDimensionEvent event) {
+      if (EngineProfile.engineOnly()) return;
       world = event.getTo();
       Collection<MobEffectInstance> list = event.getEntity().getActiveEffects().stream().toList();
       event.getEntity().removeAllEffects();
@@ -44,6 +46,7 @@ public class MiscHooks {
 
    @SubscribeEvent
    public static void onDimensionChange(PlayerTickEvent event) {
+      if (EngineProfile.engineOnly()) return;
       if (event.side == LogicalSide.SERVER) {
          if (world == null) {
             world = event.player.level().dimension();
@@ -57,6 +60,7 @@ public class MiscHooks {
 
    @SubscribeEvent
    public static void deleteLeftHandSlot(PlayerTickEvent event) {
+      if (EngineProfile.engineOnly()) return;
       Player player = event.player;
       if (!player.level().isClientSide && ScriptUtils.isLeftHandDisabled() && !player.getOffhandItem().isEmpty()) {
          ItemEntity item = new ItemEntity(player.level(), player.getX(), player.getY() + 1.0, player.getZ(), player.getOffhandItem().copy());
@@ -67,6 +71,7 @@ public class MiscHooks {
 
    @SubscribeEvent
    public static void checkSpawn(SpawnPlacementCheck event) {
+      if (EngineProfile.engineOnly()) return;
       if (event.getSpawnType() != MobSpawnType.COMMAND && event.getSpawnType() != MobSpawnType.SPAWN_EGG
          || event.getEntityType().equals(EntityType.PHANTOM)
          || event.getEntityType().equals(EntityType.SILVERFISH)) {
@@ -76,6 +81,7 @@ public class MiscHooks {
 
    @SubscribeEvent
    public static void onSpawn(FinalizeSpawn event) {
+      if (EngineProfile.engineOnly()) return;
       if (event.getSpawnType() != MobSpawnType.COMMAND && event.getSpawnType() != MobSpawnType.SPAWN_EGG && event.getEntity() instanceof LivingEntity) {
          IStoryEntity storyEntity = IStoryEntity.of(event.getEntity());
          if (storyEntity != null && !storyEntity.isStorytellingEntity()) {
@@ -86,6 +92,7 @@ public class MiscHooks {
 
    @SubscribeEvent
    public static void onCropGrowth(Pre event) {
+      if (EngineProfile.engineOnly()) return;
       event.setResult(Result.DENY);
    }
 }
