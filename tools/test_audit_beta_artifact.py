@@ -1,0 +1,80 @@
+import hashlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+import warnings
+import zipfile
+from contextlib import redirect_stdout, redirect_stderr
+
+from audit_beta_artifact import audit, load_approvals, main
+
+
+ASSET = "assets/example/textures/a.png"
+NESTED = "META-INF/jarjar/example.jar"
+SHA = hashlib.sha256(b"asset").hexdigest()
+
+
+def make_jar(path, entries):
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("META-INF/mods.toml", "fixture")
+        for name, body in entries:
+            archive.writestr(name, body)
+
+
+class AuditBetaArtifactTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.jar = self.root / "example.jar"
+
+    def test_inventory_and_hash_pinned_approval(self):
+        make_jar(self.jar, [(ASSET, b"asset"), ("data/example/tags/test.json", "{}")])
+        with zipfile.ZipFile(self.jar) as archive:
+            rows, issues = audit(archive, {ASSET: (SHA, "Owner inventory row 1")})
+            self.assertEqual(issues, [])
+            self.assertEqual(rows[0], (ASSET, "assets/example/textures", SHA, "approved", "Owner inventory row 1"))
+            self.assertEqual(rows[1][3], "unreviewed")
+            rows, _ = audit(archive, {ASSET: ("0" * 64, "Old bytes only")})
+            self.assertEqual(rows[0][3:], ("changed", ""))
+
+    def test_gate_requires_all_audited_entries(self):
+        make_jar(self.jar, [(ASSET, b"asset")])
+        approvals = self.root / "approvals.csv"
+        approvals.write_text(f"path,sha256,evidence\n{ASSET},{SHA},Verified fixture\n", encoding="utf-8")
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(main([str(self.jar)]), 0)
+            self.assertEqual(main([str(self.jar), "--require-approved"]), 1)
+            self.assertEqual(main([str(self.jar), "--require-approved", "--approvals", str(approvals)]), 0)
+
+    def test_jarjar_matches_archive(self):
+        metadata = ("META-INF/jarjar/metadata.json", json.dumps({"jars": [{"path": NESTED}]}))
+        make_jar(self.jar, [(ASSET, b"asset"), metadata, (NESTED, b"nested")])
+        with zipfile.ZipFile(self.jar) as archive:
+            rows, issues = audit(archive, {})
+            self.assertEqual(issues, [])
+            self.assertEqual(rows[0][1], "nested-jar")
+        make_jar(self.jar, [(ASSET, b"asset"), metadata, ("META-INF/jars/extra.jar", b"extra")])
+        with zipfile.ZipFile(self.jar) as archive:
+            _, issues = audit(archive, {})
+            self.assertEqual(len(issues), 2)
+            self.assertIn(f"Missing declared embedded JAR: {NESTED}", issues)
+
+    def test_duplicate_untrusted_paths_fail(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            make_jar(self.jar, [(ASSET, b"asset"), (ASSET, b"shadow")])
+        with zipfile.ZipFile(self.jar) as archive, self.assertRaises(ValueError):
+            audit(archive, {})
+
+    def test_empty_approval_evidence_fails(self):
+        p = self.root / "approvals.csv"
+        p.write_text(f"path,sha256,evidence\n{ASSET},{SHA},\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            load_approvals(p)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,118 @@
+"""Inventory JAR assets/data and embedded dependencies before a public beta."""
+import argparse
+from collections import Counter
+import csv
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import sys
+import zipfile
+
+
+FIELDS = ("path", "sha256", "evidence")
+BUNDLED_EXTERNAL = ("org/zeith/", "org/lytharalab/gfbs/")
+
+
+def valid_name(name):
+    parts = name.split("/")
+    return not any(x in ("", ".", "..") for x in parts) and "\\" not in name and ":" not in parts[0]
+
+
+def digest_file(archive, name):
+    with archive.open(name) as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def load_approvals(path):
+    if path is None:
+        return {}
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = csv.DictReader(stream)
+        if tuple(rows.fieldnames or ()) != FIELDS:
+            raise ValueError("Approval file must have exactly the path,sha256,evidence columns")
+        approvals = {}
+        for row in rows:
+            name, sha, evidence = (row.get(k) or "" for k in FIELDS)
+            if None in row or not valid_name(name) or not re.fullmatch(r"[a-f0-9]{64}", sha) or not evidence.strip() or name in approvals:
+                raise ValueError(f"Invalid or duplicate approval on missing or malformed row {rows.line_num}")
+            approvals[name] = sha, evidence
+    return approvals
+
+
+def classify(name):
+    if name.lower().endswith(".jar"):
+        return "nested-jar"
+    pos = PurePosixPath(name).parts
+    if len(pos) >= 2 and pos[0] in ("assets", "data"):
+        return "/".join(pos[:3])
+    return None
+
+
+def audit(archive, approvals):
+    objects = [entry.filename for entry in archive.infolist() if not entry.is_dir()]
+    if any(not valid_name(x) for x in objects) or len(set(objects)) != len(objects):
+        raise ValueError("Archive contains unsafe or duplicate file names")
+    names = set(objects)
+    issues = []
+    if "META-INF/mods.toml" not in names:
+        issues.append("Forge manifest META-INF/mods.toml is missing")
+    if any(n.endswith(".class") and n.startswith(BUNDLED_EXTERNAL) for n in names):
+        issues.append("External HammerLib/HammerAnimations/GFBS classes appear at the root of the mod JAR")
+
+    declared = set()
+    metadata = "META-INF/jarjar/metadata.json"
+    if metadata in names:
+        manifest = json.loads(archive.read(metadata))
+        entries = manifest.get("jars") if isinstance(manifest, dict) else None
+        if not isinstance(entries, list):
+            raise ValueError("Invalid Jar-in-Jar metadata")
+        for entry in entries:
+            name = entry.get("path") if isinstance(entry, dict) else None
+            if not isinstance(name, str) or not valid_name(name) or classify(name) != "nested-jar" or name in declared:
+                raise ValueError("Invalid, duplicate or missing Jar-in-Jar path")
+            declared.add(name)
+    nested = {n for n in names if classify(n) == "nested-jar"}
+    issues.extend(f"Undeclared embedded JAR: {n}" for n in sorted(nested - declared))
+    issues.extend(f"Missing declared embedded JAR: {n}" for n in sorted(declared - nested))
+
+    rows = []
+    for name in sorted(names):
+        category = classify(name)
+        if category is None:
+            continue
+        sha = digest_file(archive, name)
+        approval = approvals.get(name)
+        status = "approved" if approval and approval[0] == sha else "changed" if approval else "unreviewed"
+        # Stale evidence is not permission for new bytes.
+        rows.append((name, category, sha, status, approval[1] if status == "approved" else ""))
+    if not any(row[1] != "nested-jar" for row in rows):
+        issues.append("No asset or data entries found; check this is the intended release artifact")
+    audited = {row[0] for row in rows}
+    issues.extend(f"Approval does not match an audited entry: {n}" for n in sorted(set(approvals) - audited))
+    return rows, issues
+
+
+def main(args=None):
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("jar", type=Path)
+    cli.add_argument("--approvals", type=Path, help="Reviewed CSV with path,sha256,evidence")
+    cli.add_argument("--require-approved", action="store_true", help="Fail for unreviewed or modified entries")
+    opt = cli.parse_args(args)
+    try:
+        with zipfile.ZipFile(opt.jar) as archive:
+            rows, issues = audit(archive, load_approvals(opt.approvals))
+    except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as exc:
+        cli.exit(2, f"{exc}\n")
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(("path", "category", "sha256", "status", "evidence"))
+    writer.writerows(rows)
+    counts = Counter(row[3] for row in rows)
+    print(f"Entries: {len(rows)}; approved: {counts['approved']}; unreviewed: {counts['unreviewed']}; changed: {counts['changed']}", file=sys.stderr)
+    for issue in issues:
+        print(issue, file=sys.stderr)
+    return 1 if issues or (opt.require_approved and counts["approved"] != len(rows)) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
