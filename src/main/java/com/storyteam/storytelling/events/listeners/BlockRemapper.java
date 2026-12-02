@@ -26,6 +26,7 @@ public final class BlockRemapper {
       remap(event, ForgeRegistries.FLUIDS);
       remap(event, ForgeRegistries.SOUND_EVENTS);
       remap(event, ForgeRegistries.PARTICLE_TYPES);
+      remap(event, ForgeRegistries.MOB_EFFECTS);
    }
 
    private static <T> void remap(MissingMappingsEvent event, IForgeRegistry<T> registry) {
