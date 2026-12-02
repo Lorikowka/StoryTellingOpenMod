@@ -39,7 +39,7 @@ class NbtReader:
         if depth > 64:
             raise ValueError("NBT nesting limit exceeded")
         if 1 <= kind <= 6:
-            return self.number(" bhilfd"[kind])
+            return self.number(" bhiqfd"[kind])
         if kind == 8:
             return self.string()
         if kind in (7, 11, 12):
@@ -62,7 +62,10 @@ class NbtReader:
         if self.number("B") != 10:
             raise ValueError("Expected NBT compound root")
         self.string()
-        return self.payload(10)
+        result = self.payload(10)
+        if self.data.read(1):
+            raise ValueError("Unexpected trailing data after NBT root")
+        return result
 
 
 def compressed_nbt(stream, kind):

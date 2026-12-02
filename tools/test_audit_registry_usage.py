@@ -6,7 +6,7 @@ import zlib
 from pathlib import Path
 
 from audit_registry_usage import (
-    BLOCK, BLOCK_ENTITY, ENTITY, ITEM, anvil_chunks, chunk_ids, lua_ids, world_ids
+    BLOCK, BLOCK_ENTITY, ENTITY, ITEM, NbtReader, anvil_chunks, chunk_ids, lua_ids, world_ids
 )
 
 
@@ -33,6 +33,19 @@ def region(nbt):
 
 
 class RegistryUseTest(unittest.TestCase):
+    def test_java_long_does_not_swallow_following_tags(self):
+        data = root(compound(
+            (4, "Time", struct.pack(">q", (1 << 42) + 71)),
+            (8, "Dimension", string("storytelling:white")),
+        ))
+        self.assertEqual(NbtReader(data).root(), {
+            "Time": (1 << 42) + 71, "Dimension": "storytelling:white",
+        })
+
+    def test_trailing_nbt_bytes_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "trailing data"):
+            NbtReader(root(compound()) + b"\x00").root()
+
     def test_exact_lua_literals(self):
         with tempfile.TemporaryDirectory() as directory:
             lua = Path(directory) / "scene.lua"
