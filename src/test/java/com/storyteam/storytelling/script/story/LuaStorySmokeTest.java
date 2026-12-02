@@ -30,6 +30,7 @@ public final class LuaStorySmokeTest {
       checkDoorAction();
       checkTrapdoorAction();
       checkSpeechResumeState();
+      checkTimedSpeech();
       checkF8ResumeState();
       checkDelayResumeState();
       checkChatResumeState();
@@ -775,6 +776,26 @@ public final class LuaStorySmokeTest {
       olderRestored.deserializeNBT(legacy);
       if (!olderSpeech.wasPrinted() || olderSpeech.wasRead())
          throw new AssertionError("Alpha.79 speech checkpoint was not restored");
+   }
+
+   private static void checkTimedSpeech() {
+      ScriptPerformer performer = new ScriptPerformer(null);
+      SpeechMessageAction speech = new SpeechMessageAction(performer, 0, null,
+         () -> Component.literal("Timed speech"), false, 2);
+      // Mark the overlay as already printed to exercise timing without sending a packet.
+      speech.restoreDisplayState(true, true);
+      if (speech.isDone()) throw new AssertionError("Timed speech skipped its minimum duration");
+      speech.tick();
+      if (speech.isDone()) throw new AssertionError("Timed speech ended after only one tick");
+
+      SpeechMessageAction resumed = new SpeechMessageAction(performer, 0, null,
+         () -> Component.literal("Timed speech"), false, 2);
+      resumed.restoreActionState(speech.saveActionState());
+      if (resumed.isDone()) throw new AssertionError("Timed speech finished early after reload");
+      resumed.tick();
+      if (!resumed.isDone()) throw new AssertionError("Timed speech still waits after two ticks");
+      resumed.reset();
+      if (resumed.isDone()) throw new AssertionError("Timed speech did not reset");
    }
 
    private static void checkF8ResumeState() {

@@ -209,7 +209,7 @@ public final class LuaStory {
                if (icon == null) builder.thenSetSpeechEntity(step.speaker, step.text);
                else builder.thenSetSpeechEntity(step.speaker, step.text, icon);
             }
-            case SPEECH -> builder.thenSpeechMessage(step.speaker, step.text);
+            case SPEECH -> builder.thenTimedSpeechMessage(step.speaker, step.text, 2);
             case WARNING -> builder.sendWebWarning(step.text);
             case HINT -> builder.thenRun(() -> {
                ServerPlayer player = ScriptUtils.getPlayer();

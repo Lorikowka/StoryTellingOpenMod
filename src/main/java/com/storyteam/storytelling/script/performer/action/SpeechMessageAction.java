@@ -21,12 +21,20 @@ public class SpeechMessageAction extends ScriptPerformerAction implements Action
    private final Supplier<Component> flavor;
    protected final Supplier<Component> message;
    protected final boolean waitForF8;
+   private final int minimumTicks;
+   private int ticksShown;
    private boolean printed;
    private boolean read;
    private boolean restoreOverlay;
 
    public SpeechMessageAction(ScriptPerformer performer, int entity, @Nullable Supplier<Component> flavor, Supplier<Component> message, boolean waitForF8) {
+      this(performer, entity, flavor, message, waitForF8, 0);
+   }
+
+   public SpeechMessageAction(ScriptPerformer performer, int entity, @Nullable Supplier<Component> flavor,
+      Supplier<Component> message, boolean waitForF8, int minimumTicks) {
       super(performer);
+      this.minimumTicks = minimumTicks;
       this.entity = entity;
       this.flavor = flavor;
       this.message = message;
@@ -35,6 +43,7 @@ public class SpeechMessageAction extends ScriptPerformerAction implements Action
 
    @Override
    public void tick() {
+      if (this.printed && this.ticksShown < this.minimumTicks) ++this.ticksShown;
       if (this.restoreOverlay) {
          this.restoreOverlay = false;
          if (!this.read) this.printMessage(false, false);
@@ -46,6 +55,7 @@ public class SpeechMessageAction extends ScriptPerformerAction implements Action
 
    @Override
    public void reset() {
+      this.ticksShown = 0;
       this.printed = false;
       this.read = false;
       this.restoreOverlay = false;
@@ -53,9 +63,7 @@ public class SpeechMessageAction extends ScriptPerformerAction implements Action
 
    @Override
    public void rewindToStage() {
-      this.printed = false;
-      this.read = false;
-      this.restoreOverlay = false;
+      this.reset();
    }
 
    public boolean wasPrinted() { return this.printed; }
@@ -73,12 +81,14 @@ public class SpeechMessageAction extends ScriptPerformerAction implements Action
       CompoundTag state = new CompoundTag();
       state.putBoolean("printed", this.printed);
       state.putBoolean("read", this.read);
+      state.putInt("ticksShown", this.ticksShown);
       return state;
    }
 
    @Override
    public void restoreActionState(CompoundTag state) {
       this.restoreDisplayState(state.getBoolean("printed"), state.getBoolean("read"));
+      this.ticksShown = Math.max(0, Math.min(this.minimumTicks, state.getInt("ticksShown")));
    }
 
    protected SpeechEntity getSpeaker() {
@@ -124,15 +134,12 @@ public class SpeechMessageAction extends ScriptPerformerAction implements Action
 
    @Override
    public boolean isDone() {
-      if (this.waitForF8 && this.read) {
-      }
-
-      return !this.waitForF8 || this.read;
+      return this.ticksShown >= this.minimumTicks && (!this.waitForF8 || this.read);
    }
 
    @Override
    public <T> void handleEvent(EventType<T> eventType, T event) {
-      if (eventType == EventType.F8_PRESS) {
+      if (eventType == EventType.F8_PRESS && (this.waitForF8 || this.minimumTicks == 0)) {
          this.read = true;
       }
    }

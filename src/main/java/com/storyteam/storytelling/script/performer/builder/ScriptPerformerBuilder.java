@@ -1711,6 +1711,10 @@ public class ScriptPerformerBuilder
       return this.append(performer -> new SpeechMessageAction(performer, entity, null, () -> Component.literal(text), waitForF8));
    }
 
+   public ScriptPerformerBuilder thenTimedSpeechMessage(int entity, String text, int minimumTicks) {
+      return this.append(performer -> new SpeechMessageAction(performer, entity, null, () -> Component.literal(text), false, minimumTicks));
+   }
+
    public ScriptPerformerBuilder thenSpeechMessage(int entity, String flavor, String text, boolean waitForF8) {
       return this.append(performer -> new SpeechMessageAction(performer, entity, () -> Component.literal(flavor), () -> Component.literal(text), waitForF8));
    }
