@@ -826,7 +826,6 @@ public interface AnimationsST6 {
    IAnimationSource ZOMBIE_STUN_2 = AnimationsRegistrySeasonal.register("mob/stun/zombie_stun", "attacked_layer2");
    IAnimationSource ZOMBIE_STUN_3 = AnimationsRegistrySeasonal.register("mob/stun/zombie_stun", "attacked_layer5");
    IAnimationSource ZOMBIE_DEATH = AnimationsRegistrySeasonal.register("mob/death/zombie_death");
-   IAnimationSource ZOMBIE_RUN = AnimationsRegistrySeasonal.register("mob/run/zombie_run");
    IAnimationSource RAT_IDLE = AnimationsRegistrySeasonal.register("mob/rat/rat_idle");
    IAnimationSource RAT_WALK = AnimationsRegistrySeasonal.register("mob/rat/rat_walk");
    IAnimationSource RAT_GIGA_WALK = AnimationsRegistrySeasonal.register("mob/rat/walk_giga_rat");

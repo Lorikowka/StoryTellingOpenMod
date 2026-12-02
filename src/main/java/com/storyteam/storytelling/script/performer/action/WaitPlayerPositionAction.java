@@ -1,6 +1,7 @@
 package com.storyteam.storytelling.script.performer.action;
 
 import com.storyteam.storytelling.script.performer.ScriptPerformer;
+import com.storyteam.storytelling.script.performer.report.HelpReportBuilder;
 import com.storyteam.storytelling.util.ScriptUtils;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -22,6 +23,14 @@ public final class WaitPlayerPositionAction extends ScriptPerformerAction {
       this.z = z;
       this.radiusSquared = radius * radius;
       this.ignoreY = ignoreY;
+   }
+
+   @Override
+   public HelpReportBuilder gatherHelpReport(HelpReportBuilder builder) {
+      return builder.append("Ожидание позиции")
+         .append("X=" + x + (ignoreY ? " Y не учитывается" : " Y=" + y) + " Z=" + z)
+         .append("радиус " + Math.sqrt(radiusSquared))
+         .append(dimension.location().toString());
    }
 
    @Override

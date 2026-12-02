@@ -11,6 +11,8 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.client.model.VillagerModel;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -32,7 +34,8 @@ import org.lytharalab.gfbs.gltf.api.model.GltfAsset;
 
 /** Renders author supplied glTF models. The model and its named clips live in one file. */
 public final class ScriptNpcRenderer extends EntityRenderer<ScriptNpcEntity> {
-   private static final ResourceLocation UNUSED_TEXTURE = new ResourceLocation("storytelling", "textures/entity/script_npc.png");
+   private static final ResourceLocation FALLBACK_TEXTURE = new ResourceLocation("minecraft", "textures/entity/villager/villager.png");
+   private final VillagerModel<ScriptNpcEntity> fallback;
    private static final float ANIMATION_BLEND_SECONDS = 0.25f;
    private final Map<String, CachedAsset> assets = new HashMap<>();
    private final Map<String, ModelStamp> failed = new HashMap<>();
@@ -40,19 +43,30 @@ public final class ScriptNpcRenderer extends EntityRenderer<ScriptNpcEntity> {
 
    public ScriptNpcRenderer(EntityRendererProvider.Context context) {
       super(context);
+      fallback = new VillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER));
       shadowRadius = 0.35f;
    }
 
    @Override
    public ResourceLocation getTextureLocation(ScriptNpcEntity entity) {
-      return UNUSED_TEXTURE;
+      return FALLBACK_TEXTURE;
    }
 
    @Override
    public void render(ScriptNpcEntity entity, float yaw, float partialTick, PoseStack pose,
       MultiBufferSource buffers, int packedLight) {
       String model = entity.model();
-      if (!model.isEmpty()) {
+      if (model.isEmpty()) {
+         pose.pushPose();
+         pose.mulPose(Axis.YP.rotationDegrees(180f - yaw));
+         pose.scale(-1, -1, 1);
+         pose.translate(0, -1.501, 0);
+         fallback.setupAnim(entity, entity.walkAnimation.position(partialTick), entity.walkAnimation.speed(partialTick),
+            entity.tickCount + partialTick, Mth.wrapDegrees(entity.getYHeadRot() - yaw), entity.getViewXRot(partialTick));
+         fallback.renderToBuffer(pose, buffers.getBuffer(fallback.renderType(FALLBACK_TEXTURE)), packedLight,
+            OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+         pose.popPose();
+      } else {
          GltfAsset asset = getAsset(model);
          if (asset != null) {
             State state = instances.get(entity);

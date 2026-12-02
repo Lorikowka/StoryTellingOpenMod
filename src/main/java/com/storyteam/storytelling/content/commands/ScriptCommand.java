@@ -773,7 +773,7 @@ public class ScriptCommand {
             }
             int index = main.getActionIndex();
             String action = index < main.getActionsAmount()
-               ? main.getActions().get(index).getClass().getSimpleName() : "завершён";
+               ? main.getActions().get(index).gatherHelpReport(HelpReportBuilder.builder()).build() : "завершён";
             if (action.isEmpty()) action = "Lua-действие";
             sendSuccess(ctx, Component.literal("Сценарий " + id + ": шаг " + index + "/"
                + main.getActionsAmount() + ", якорь " + main.getStage() + ", действие " + action), false);

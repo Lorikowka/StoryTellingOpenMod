@@ -1,6 +1,7 @@
 package com.storyteam.storytelling.script.performer.action;
 
 import com.storyteam.storytelling.script.performer.ScriptPerformer;
+import com.storyteam.storytelling.script.performer.report.HelpReportBuilder;
 import com.storyteam.storytelling.util.ScriptUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -18,6 +19,14 @@ public final class WaitPlayerAreaAction extends ScriptPerformerAction {
       super(performer);
       this.dimension = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(dimension));
       this.area = area;
+   }
+
+   @Override
+   public HelpReportBuilder gatherHelpReport(HelpReportBuilder builder) {
+      return builder.append("Ожидание входа в область")
+         .append("X=%d…%d Y=%d…%d Z=%d…%d", area.minX(), area.maxX(),
+            area.minY(), area.maxY(), area.minZ(), area.maxZ())
+         .append(dimension.location().toString());
    }
 
    @Override

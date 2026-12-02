@@ -1,0 +1,15 @@
+story(3)
+part("main")
+speaker(1, "TellingEngine")
+quest_create("test_paper", "Лист бумаги", "Получи один лист бумаги.")
+quest_task("test_paper", "get_paper", "Получить лист бумаги")
+quest_start("test_paper")
+
+speech(1, "Нажми F8 и выйди в меню, пока в инвентаре нет бумаги.")
+wait_f8()
+hint("После перезахода получи один лист бумаги.", 120)
+wait_item("minecraft:paper", 1)
+
+quest_task_complete("test_paper", "get_paper")
+speech(1, "Бумага получена. Проверь завершение задания в журнале.")
+wait_f8()

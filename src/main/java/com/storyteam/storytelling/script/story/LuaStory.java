@@ -5,6 +5,7 @@ import com.storyteam.storytelling.Storytelling;
 import com.storyteam.storytelling.api.events.EventType;
 import com.storyteam.storytelling.script.performer.action.WaitPlayerPositionAction;
 import com.storyteam.storytelling.script.performer.action.WaitPlayerAreaAction;
+import com.storyteam.storytelling.script.performer.report.HelpReportBuilder;
 import com.storyteam.storytelling.script.performer.action.BlockArea;
 import com.storyteam.storytelling.script.performer.action.ScriptPerformerAction;
 import com.storyteam.storytelling.script.performer.action.behaviour.EntityPathfinderAction;
@@ -58,8 +59,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.ChatFormatting;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.particles.ParticleType;
@@ -487,9 +486,13 @@ public final class LuaStory {
                @Override public boolean isDone() { return applied; }
                @Override public void reset() { applied = false; }
             });
-            case CHOICE, CHOICE_IF -> builder.append(performer -> new ScriptPerformerAction(performer) {
+            case CHOICE, CHOICE_IF, NPC_CHOICE -> builder.append(performer -> new ScriptPerformerAction(performer) {
                private boolean displayed;
                private boolean chosen;
+               private final int end = step.arguments.length - (step.type == Type.NPC_CHOICE ? 1 : 0);
+               private final NpcCameraFlightAction camera = step.type == Type.NPC_CHOICE
+                  ? new NpcCameraFlightAction(performer, characters.get(step.arguments[end]), 40, 3.0, () -> chosen)
+                  : null;
                private String marker() { return "lua.choice." + performer.getActionIndex(this); }
                private void closeScreen() {
                   if (!displayed) return;
@@ -508,19 +511,14 @@ public final class LuaStory {
                }
 
                @Override public void tick() {
-                  if (script.getFlags().has(marker())) { chosen = true; return; }
-                  if (displayed) return;
+                  if (script.getFlags().has(marker())) chosen = true;
+                  if (camera != null && (!chosen || displayed)) camera.tick();
+                  if (chosen || displayed || camera != null && !camera.isHolding()) return;
                   ServerPlayer player = ScriptUtils.getPlayer();
                   if (player == null) return;
-                  player.sendSystemMessage(Component.literal(step.arguments[0]));
-                  String[] labels = new String[(step.arguments.length - 1) / stride()];
-                  for (int i = 1; i < step.arguments.length; i += stride()) {
-                     if (!visible(i)) continue;
-                     int option = (i - 1) / stride() + 1;
-                     labels[option - 1] = step.arguments[i];
-                     player.sendSystemMessage(Component.literal(option + ". " + step.arguments[i])
-                        .withStyle(style -> style.withColor(ChatFormatting.AQUA)
-                           .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, Integer.toString(option)))));
+                  String[] labels = new String[(end - 1) / stride()];
+                  for (int i = 1; i < end; i += stride()) {
+                     if (visible(i)) labels[(i - 1) / stride()] = step.arguments[i];
                   }
                   Network.sendTo(player, new PacketLuaChoiceScreen(id, performer.getActionIndex(this), step.arguments[0], labels));
                   displayed = true;
@@ -533,16 +531,26 @@ public final class LuaStory {
                   try { index = Integer.parseInt(answer); }
                   catch (NumberFormatException ignored) { return; }
                   int offset = 1 + (index - 1) * stride();
-                  if (index < 1 || offset >= step.arguments.length || !visible(offset)) return;
+                  if (index < 1 || index > (end - 1) / stride() || !visible(offset)) return;
                   script.getFlags().set("lua.var." + step.text, Integer.toString(index));
                   script.getFlags().set(marker());
                   chosen = true;
                }
 
-               @Override public boolean isDone() { return chosen; }
-               @Override public void stop() { closeScreen(); }
-               @Override public void onScriptStop() { closeScreen(); }
-               @Override public void reset() { closeScreen(); displayed = false; chosen = false; }
+               @Override public boolean isDone() {
+                  return chosen && (camera == null || !displayed || camera.isDone());
+               }
+               @Override public void stop() {
+                  closeScreen();
+                  if (camera != null) camera.stop();
+               }
+               @Override public void onScriptStop() { stop(); }
+               @Override public void reset() {
+                  closeScreen();
+                  if (camera != null) camera.reset();
+                  displayed = false;
+                  chosen = false;
+               }
             });
             case PLAY_SOUND -> builder.append(performer -> new ScriptPerformerAction(performer) {
                private boolean applied;
@@ -604,6 +612,14 @@ public final class LuaStory {
                }
                @Override public boolean isDone() { return found; }
                @Override public void reset() { found = false; }
+
+               @Override
+               public HelpReportBuilder gatherHelpReport(HelpReportBuilder builder) {
+                  Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(step.text));
+                  String name = item == null ? step.text : item.getDescription().getString() + " (" + step.text + ")";
+                  return builder.append("Ожидание предмета в инвентаре")
+                     .append(name + " ×" + step.arguments[0]);
+               }
             });
             case PARTICLE, PARTICLE_HERE -> builder.append(performer -> new ScriptPerformerAction(performer) {
                private boolean applied;
@@ -715,7 +731,19 @@ public final class LuaStory {
             }
             String[] values = new String[args.narg() - 1];
             for (int i = 2; i <= args.narg(); i++) values[i - 2] = nonempty(args.arg(i));
-            builder.choice(nonempty(args.arg(1)), values);
+            builder.choice(nonempty(args.arg(1)), values, null);
+            return NIL;
+         }
+      });
+      globals.set("npc_choice", new VarArgFunction() {
+         @Override public Varargs invoke(Varargs args) {
+            if (args.narg() < 5 || args.narg() > 9) {
+               throw new IllegalArgumentException("npc_choice(npc, name, prompt, option1, option2, ...) needs 2–6 options");
+            }
+            String key = nonempty(args.arg(1));
+            String[] values = new String[args.narg() - 2];
+            for (int i = 3; i <= args.narg(); i++) values[i - 3] = nonempty(args.arg(i));
+            builder.choice(nonempty(args.arg(2)), values, key);
             return NIL;
          }
       });
@@ -1366,7 +1394,7 @@ public final class LuaStory {
          () -> List.of(npcLocation(position))));
    }
 
-   private enum Type { SPEAKER, SPEECH, WARNING, HINT, ANCHOR, WAIT_F8, WAIT_TICKS, PARALLEL_START, PARALLEL_JOIN, WAIT_CHAT, WAIT_FLAG, WAIT_ITEM, THINK, BLACKOUT, FLASH, CAMERA_SHOT, CAMERA_FLY_NPC, STORY_ENGINE, WAIT_POS, WAIT_AREA, TELEPORT_PLAYER, NPC_SPAWN, NPC_MOVE, NPC_MOVE_TOGETHER, NPC_USE_BLOCK, NPC_SET_LEVER, NPC_SET_DOOR, NPC_SET_TRAPDOOR, NPC_TRY_USE_BLOCK, NPC_APPROACH_USE_BLOCK, NPC_INTERACT, NPC_REMOVE, NPC_ANIMATION, NPC_ANIMATION_LAYER, NPC_ANIMATION_STOP, NPC_LOOK, VAR_SET, VAR_IF, GOTO_ANCHOR, SCENE_RESET, NPC_STATE_MIGRATE, CHOICE, CHOICE_IF, PLAY_SOUND, GIVE_ITEM, PARTICLE, PARTICLE_HERE }
+   private enum Type { SPEAKER, SPEECH, WARNING, HINT, ANCHOR, WAIT_F8, WAIT_TICKS, PARALLEL_START, PARALLEL_JOIN, WAIT_CHAT, WAIT_FLAG, WAIT_ITEM, THINK, BLACKOUT, FLASH, CAMERA_SHOT, CAMERA_FLY_NPC, STORY_ENGINE, WAIT_POS, WAIT_AREA, TELEPORT_PLAYER, NPC_SPAWN, NPC_MOVE, NPC_MOVE_TOGETHER, NPC_USE_BLOCK, NPC_SET_LEVER, NPC_SET_DOOR, NPC_SET_TRAPDOOR, NPC_TRY_USE_BLOCK, NPC_APPROACH_USE_BLOCK, NPC_INTERACT, NPC_REMOVE, NPC_ANIMATION, NPC_ANIMATION_LAYER, NPC_ANIMATION_STOP, NPC_LOOK, VAR_SET, VAR_IF, GOTO_ANCHOR, SCENE_RESET, NPC_STATE_MIGRATE, CHOICE, CHOICE_IF, NPC_CHOICE, PLAY_SOUND, GIVE_ITEM, PARTICLE, PARTICLE_HERE }
    private record NpcSpec(String type, String name, String model, float width, float height) { }
    private record PositionSpec(String dimension, double x, double y, double z, double radius, boolean ignoreY, double speed) {
       private PositionSpec(String dimension, double x, double y, double z, double radius, boolean ignoreY) {
@@ -1513,10 +1541,17 @@ public final class LuaStory {
          add(new Step(Type.GOTO_ANCHOR, 0, name));
       }
 
-      private void choice(String name, String[] values) {
+      private void choice(String name, String[] values, String npc) {
          if (!name.matches("[a-z][a-z0-9_]*")) throw new IllegalArgumentException("Invalid choice variable: " + name);
          for (String value : values) if (value.length() > 256) throw new IllegalArgumentException("Choice text must be at most 256 characters");
-         add(new Step(Type.CHOICE, 0, name, null, values));
+         if (npc == null) {
+            add(new Step(Type.CHOICE, 0, name, null, values));
+            return;
+         }
+         if (!npcs.containsKey(npc)) throw new IllegalArgumentException("Unknown NPC for npc_choice: " + npc);
+         String[] arguments = java.util.Arrays.copyOf(values, values.length + 1);
+         arguments[values.length] = npc;
+         add(new Step(Type.NPC_CHOICE, 0, name, null, arguments));
       }
 
       private void choiceIf(String name, String[] values) {
@@ -1703,7 +1738,7 @@ public final class LuaStory {
                boolean branchWaitsChat = activeBranches.stream().anyMatch(key -> parts.get(key).stream()
                   .anyMatch(action -> action.type == Type.WAIT_CHAT));
                if (branchWaitsF8 && (step.type == Type.WAIT_F8 || step.type == Type.SPEECH
-                  || step.type == Type.CHOICE || step.type == Type.CHOICE_IF)
+                  || step.type == Type.CHOICE || step.type == Type.CHOICE_IF || step.type == Type.NPC_CHOICE)
                   || branchWaitsChat && step.type == Type.WAIT_CHAT) {
                   throw new IllegalArgumentException("Main action conflicts with a parallel event wait: " + step.type);
                }

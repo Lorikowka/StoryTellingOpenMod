@@ -12,6 +12,7 @@ import com.storyteam.storytelling.util.ScriptUtils;
 import com.storyteam.storytelling.util.world.Location;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,14 +24,27 @@ public final class NpcCameraFlightAction extends ScriptPerformerAction implement
    private final int flightTicks;
    private final int holdTicks;
    private final double distance;
+   private final BooleanSupplier finishHold;
    private STCutsceneData camera;
+   private LivingEntity highlighted;
    private int phase;
    private int elapsed;
    private int missingTicks;
 
    public NpcCameraFlightAction(ScriptPerformer performer, Character<?> character,
                                 int flightTicks, int holdTicks, double distance) {
+      this(performer, character, flightTicks, holdTicks, distance, null);
+   }
+
+   public NpcCameraFlightAction(ScriptPerformer performer, Character<?> character,
+                                int flightTicks, double distance, BooleanSupplier finishHold) {
+      this(performer, character, flightTicks, 0, distance, finishHold);
+   }
+
+   private NpcCameraFlightAction(ScriptPerformer performer, Character<?> character, int flightTicks,
+                                 int holdTicks, double distance, BooleanSupplier finishHold) {
       super(performer);
+      this.finishHold = finishHold;
       this.character = character;
       this.flightTicks = flightTicks;
       this.holdTicks = holdTicks;
@@ -46,12 +60,12 @@ public final class NpcCameraFlightAction extends ScriptPerformerAction implement
          case 1 -> {
             if (++elapsed >= flightTicks) {
                elapsed = 0;
-               if (holdTicks == 0) startReturn(player);
+               if (finishHold == null && holdTicks == 0) startReturn(player);
                else phase = 2;
             }
          }
          case 2 -> {
-            if (++elapsed >= holdTicks) startReturn(player);
+            if (finishHold == null ? ++elapsed >= holdTicks : finishHold.getAsBoolean()) startReturn(player);
          }
          case 3 -> {
             if (++elapsed >= flightTicks) {
@@ -97,11 +111,18 @@ public final class NpcCameraFlightAction extends ScriptPerformerAction implement
          InterpolationType.EASE_IN_OUT_QUAD, InterpolationType.LINEAR);
       camera.cameraOut = false;
       ServersideCutsceneHandler.initOrTpCamera(camera);
+      if (finishHold != null && !npc.hasGlowingTag()) {
+         npc.setGlowingTag(true);
+         highlighted = npc;
+      }
       phase = 1;
       elapsed = 0;
    }
 
+   public boolean isHolding() { return phase == 2; }
+
    private void startReturn(ServerPlayer player) {
+      clearHighlight();
       STCutsceneData back = new STCutsceneData(flightTicks, List.of(playerView(player)),
          SplineType.CATMULLROM, InterpolationType.EASE_IN_OUT_QUAD, InterpolationType.LINEAR);
       back.cameraOut = false;
@@ -116,7 +137,15 @@ public final class NpcCameraFlightAction extends ScriptPerformerAction implement
          player.position().add(player.getLookAngle().scale(0.25)), player.getYRot(), player.getXRot());
    }
 
+   private void clearHighlight() {
+      if (highlighted != null) {
+         highlighted.setGlowingTag(false);
+         highlighted = null;
+      }
+   }
+
    private void release() {
+      clearHighlight();
       if (camera != null && ServersideCutsceneHandler.currentData == camera)
          ServersideCutsceneHandler.stopCamera();
       camera = null;

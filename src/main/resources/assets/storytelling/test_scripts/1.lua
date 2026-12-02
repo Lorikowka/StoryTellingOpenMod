@@ -1,0 +1,7 @@
+story(1)
+part("main")
+speaker(1, "TellingEngine")
+speech(1, "Hello, world!")
+wait_f8()
+speech(1, "F8 received. Test complete.")
+wait_f8()
