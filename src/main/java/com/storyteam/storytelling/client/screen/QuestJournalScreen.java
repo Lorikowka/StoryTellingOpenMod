@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.client.screen;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.St;
 import com.storyteam.storytelling.script.story.QuestJournal;
 import java.util.List;
@@ -97,11 +98,23 @@ public final class QuestJournalScreen extends Screen {
       graphics.pose().scale(screenScale, screenScale, 1);
 
       graphics.fill(0, 0, 206, DESIGN_HEIGHT, 0x55000000);
-      sprite(graphics, BACKGROUND, PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT,
-         0, 0, 240, 225, 240, 225);
+      if (EngineProfile.engineOnly()) {
+         panel(graphics, PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT, false);
+      } else {
+         sprite(graphics, BACKGROUND, PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT,
+            0, 0, 240, 225, 240, 225);
+      }
       graphics.fill(15, 40, 190, 42, 0xDD050607);
       graphics.fill(190, 40, 197, 42, 0xBB44494B);
       drawTabs(graphics, pointerX, pointerY);
+      if (EngineProfile.engineOnly()) {
+         String label = switch (tab) {
+            case COMPLETED -> "Готовые";
+            case FAILED -> "Проваленные";
+            default -> "Активные";
+         };
+         drawText(graphics, label, 103, 44, 1F, 0xC6D9E7, true);
+      }
       drawList(graphics);
       List<QuestJournal.Entry> shown = visible();
       if (!shown.isEmpty()) drawDetails(graphics, shown.get(selected));
@@ -116,7 +129,12 @@ public final class QuestJournalScreen extends Screen {
          int x = 64 + i * 36;
          boolean hover = mouseX >= x && mouseX < x + 28 && mouseY >= 0 && mouseY < 30;
          int state = tabs[i] == tab ? 46 : hover ? 23 : 0;
-         sprite(graphics, icon(tabs[i]), x, 0, 28, 30, 0, state, 23, 23, 23, 69);
+         if (EngineProfile.engineOnly()) {
+            panel(graphics, x, 0, 28, 30, tabs[i] == tab || hover);
+            drawText(graphics, i == 0 ? "›" : i == 1 ? "✓" : "×", x + 14, 9, 1.4F, 0xF4F8FC, true);
+         } else {
+            sprite(graphics, icon(tabs[i]), x, 0, 28, 30, 0, state, 23, 23, 23, 69);
+         }
       }
    }
 
@@ -128,8 +146,12 @@ public final class QuestJournalScreen extends Screen {
          QuestJournal.Entry entry = shown.get(row + listScroll);
          int rowY = LIST_Y + row * LIST_STEP;
          int state = row + listScroll == selected ? 70 : 0;
-         sprite(graphics, BUTTON, LIST_X, rowY, LIST_WIDTH, LIST_HEIGHT,
-            0, state, 131, 35, 131, 105);
+         if (EngineProfile.engineOnly()) {
+            panel(graphics, LIST_X, rowY, LIST_WIDTH, LIST_HEIGHT, row + listScroll == selected);
+         } else {
+            sprite(graphics, BUTTON, LIST_X, rowY, LIST_WIDTH, LIST_HEIGHT,
+               0, state, 131, 35, 131, 105);
+         }
          drawText(graphics, firstLine(entry.title(), 160, 1.18F),
             LIST_X + 14, rowY + 8, 1.18F, 0xF3F3F3, false);
          String source = entry.source().isBlank() ? "Сюжет" : entry.source();
@@ -175,9 +197,13 @@ public final class QuestJournalScreen extends Screen {
       for (int i = 0; i < entry.tasks().size(); i++) {
          QuestJournal.TaskEntry task = entry.tasks().get(i);
          if (i == focus && y + 18 >= CONTENT_TOP && y < CONTENT_BOTTOM) {
-            sprite(graphics, TASK_LINE, PANEL_X + 21 + (task.child() ? 16 : 0), y,
-               task.child() ? 289 : 305, 18,
-               0, 0, 225, 16, 225, 16);
+            int x = PANEL_X + 21 + (task.child() ? 16 : 0);
+            int width = task.child() ? 289 : 305;
+            if (EngineProfile.engineOnly()) {
+               graphics.fill(x, Math.max(y, CONTENT_TOP), x + width, Math.min(y + 18, CONTENT_BOTTOM), 0xFF253E50);
+            } else {
+               sprite(graphics, TASK_LINE, x, y, width, 18, 0, 0, 225, 16, 225, 16);
+            }
          }
          if (y >= CONTENT_TOP && y < CONTENT_BOTTOM - 14) {
             drawText(graphics, task.done() ? "✓" : "›", PANEL_X + 24 + (task.child() ? 16 : 0),
@@ -228,6 +254,11 @@ public final class QuestJournalScreen extends Screen {
       if (centered) graphics.drawCenteredString(font, text, 0, 0, color);
       else graphics.drawString(font, text, 0, 0, color, false);
       graphics.pose().popPose();
+   }
+
+   private static void panel(GuiGraphics graphics, int x, int y, int width, int height, boolean active) {
+      graphics.fill(x, y, x + width, y + height, active ? 0xFF5ABCE4 : 0xFF385569);
+      graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, active ? 0xFF243E50 : 0xFF182834);
    }
 
    private static void sprite(GuiGraphics graphics, ResourceLocation texture,

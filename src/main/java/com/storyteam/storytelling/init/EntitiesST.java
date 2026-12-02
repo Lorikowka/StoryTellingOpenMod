@@ -7,7 +7,6 @@ import com.storyteam.storytelling.content.entities.AnimatedEntityLikeHumanoid;
 import com.storyteam.storytelling.content.entities.AnimatedNoGazeHumanoid;
 import com.storyteam.storytelling.content.entities.ChairEntity;
 import com.storyteam.storytelling.content.entities.HumanoidEntity;
-import com.storyteam.storytelling.content.entities.STCameraEntity;
 import com.storyteam.storytelling.content.entities.base.EntityRegistrar;
 import com.storyteam.storytelling.content.entities.configurations.IDefaultAnimConfiguration;
 import com.storyteam.storytelling.content.entities.configurations.Sex;
@@ -51,8 +50,6 @@ public interface EntitiesST extends EntitiesST8 {
       .texture(St.tx("entity/st_team/st_edit"))
       .renderer(CommonRenderDefinition::new)
       .build();
-   @RegistryName("st_camera_entity")
-   EntityType<STCameraEntity> ST_CAMERA_ENTITY = createGeneric(STCameraEntity::new, MobCategory.MISC).sized(0.2F, 0.2F).fireImmune().build();
 
    static <T extends AnimatedEntity> EntityRegistrar<T> create(EntityFactory<T> pFactory, MobCategory pCategory, IDefaultAnimConfiguration animConfiguration) {
       return EntityRegistrar.createAnimated(EntitiesST.Events.$, pFactory, pCategory, animConfiguration);

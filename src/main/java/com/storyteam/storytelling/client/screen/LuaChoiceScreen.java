@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.client.screen;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.St;
 import com.storyteam.storytelling.net.PacketLuaChoiceSelection;
 import com.storyteam.storytelling.util.RenderTools;
@@ -71,13 +72,18 @@ public final class LuaChoiceScreen extends Screen {
    }
 
    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-      int shadowHeight = Math.min(270, height);
-      RenderTools.bindText(SHADOW);
-      RenderTools.blitWithBlend(graphics, 0, height - shadowHeight, width, shadowHeight,
-         0, 0, 480, 270, 480, 270, 1);
-      RenderTools.bindText(NAMEPLATE);
-      RenderTools.blitWithBlend(graphics, 28, height - 62, 103, 3,
-         0, 0, 103, 3, 103, 3, 1);
+      if (EngineProfile.engineOnly()) {
+         graphics.fill(0, height - 79, width, height, 0xEB101C28);
+         graphics.fill(0, height - 79, width, height - 78, 0xFF3B647E);
+      } else {
+         int shadowHeight = Math.min(270, height);
+         RenderTools.bindText(SHADOW);
+         RenderTools.blitWithBlend(graphics, 0, height - shadowHeight, width, shadowHeight,
+            0, 0, 480, 270, 480, 270, 1);
+         RenderTools.bindText(NAMEPLATE);
+         RenderTools.blitWithBlend(graphics, 28, height - 62, 103, 3,
+            0, 0, 103, 3, 103, 3, 1);
+      }
       graphics.drawCenteredString(font, Component.literal("ВЫБОР"), 80, height - 72, TEXT_COLOR);
       List<FormattedCharSequence> prompt = font.split(title, Math.max(100, width - 160));
       for (int i = 0; i < prompt.size() && i < 4; i++) {
@@ -110,9 +116,16 @@ public final class LuaChoiceScreen extends Screen {
 
       @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
          boolean selected = isHoveredOrFocused();
-         drawSegment(graphics, selected ? TOP_SELECTED : TOP, getY(), 16);
-         drawSegment(graphics, selected ? MID_SELECTED : MID, getY() + 16, getHeight() - 32);
-         drawSegment(graphics, selected ? BOTTOM_SELECTED : BOTTOM, getY() + getHeight() - 16, 16);
+         if (EngineProfile.engineOnly()) {
+            int x = getX(), y = getY();
+            graphics.fill(x, y, x + getWidth(), y + getHeight(), selected ? 0xFF5ABCE4 : 0xFF385569);
+            graphics.fill(x + 1, y + 1, x + getWidth() - 1, y + getHeight() - 1,
+               selected ? 0xF029495D : 0xE8172734);
+         } else {
+            drawSegment(graphics, selected ? TOP_SELECTED : TOP, getY(), 16);
+            drawSegment(graphics, selected ? MID_SELECTED : MID, getY() + 16, getHeight() - 32);
+            drawSegment(graphics, selected ? BOTTOM_SELECTED : BOTTOM, getY() + getHeight() - 16, 16);
+         }
          int textY = getY() + 15;
          for (FormattedCharSequence line : lines) {
             graphics.drawString(Minecraft.getInstance().font, line, getX() + 15, textY, TEXT_COLOR, false);

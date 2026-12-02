@@ -1,7 +1,7 @@
 package com.storyteam.storytelling.system._core.st_cutscene;
 
 import com.storyteam.storytelling.content.entities.STCameraEntity;
-import com.storyteam.storytelling.init.EntitiesST;
+import com.storyteam.storytelling.script.story.npc.ScriptNpcs;
 import com.storyteam.storytelling.util.MathUtils;
 import com.storyteam.storytelling.util.interpolation.Interpolation;
 import com.storyteam.storytelling.util.splines.Spline;
@@ -35,6 +35,11 @@ public class ClientsideCutsceneHandler {
    public static CameraType lastCameraType;
 
    public static void initOrTpCamera(STCutsceneData data) {
+      Minecraft client = Minecraft.getInstance();
+      if (client.level == null || client.player == null || data.locations.isEmpty()) return;
+      if (cameraEntity == null || cameraEntity.level() != client.level) {
+         cameraEntity = new STCameraEntity(ScriptNpcs.CAMERA.get(), client.level);
+      }
       currentData = data;
       cutsceneTime = 0;
       fullCutsceneTime = data.time;
@@ -50,13 +55,7 @@ public class ClientsideCutsceneHandler {
          lookInterpolation = null;
       }
 
-      if (cameraEntity == null) {
-         STCameraEntity entity = new STCameraEntity(EntitiesST.ST_CAMERA_ENTITY, Minecraft.getInstance().level);
-         cameraEntity = entity;
-      }
-
       Location l = data.locations.get(0);
-      cameraEntity.setPos(l);
       cameraEntity.setPos(l);
       cameraEntity.setXRot(l.getPitch());
       cameraEntity.setYRot(l.getYaw());
@@ -168,7 +167,7 @@ public class ClientsideCutsceneHandler {
 
    @SubscribeEvent
    public static void tickClientPlayer(PlayerTickEvent event) {
-      if (currentData != null && event.phase == Phase.START && event.player instanceof LocalPlayer player) {
+      if (currentData != null && cameraEntity != null && event.phase == Phase.START && event.player instanceof LocalPlayer player) {
          cutsceneTime = Mth.clamp(cutsceneTime + 1, 0, fullCutsceneTime);
          tickCameraEntity();
          if (!currentData.cameraOut) {

@@ -1,6 +1,8 @@
 package com.storyteam.storytelling.script.story.npc;
 
 import com.storyteam.storytelling.Storytelling;
+import com.storyteam.storytelling.content.entities.STCameraEntity;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -23,6 +25,10 @@ public final class ScriptNpcs {
       () -> EntityType.Builder.of(ScriptNpcEntity::new, MobCategory.CREATURE)
          .sized(0.6f, 1.8f).clientTrackingRange(8).build("storytelling:script_npc"));
 
+   public static final RegistryObject<EntityType<STCameraEntity>> CAMERA = TYPES.register("st_camera_entity",
+      () -> EntityType.Builder.<STCameraEntity>of(STCameraEntity::new, MobCategory.MISC)
+         .sized(0.2F, 0.2F).fireImmune().build(Storytelling.MODID + ":st_camera_entity"));
+
    @SubscribeEvent
    public static void attributes(EntityAttributeCreationEvent event) {
       event.put(SCRIPT_NPC.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).build());
@@ -33,6 +39,7 @@ public final class ScriptNpcs {
       @SubscribeEvent
       public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
          event.registerEntityRenderer(SCRIPT_NPC.get(), ScriptNpcRenderer::new);
+         event.registerEntityRenderer(CAMERA.get(), NoopRenderer::new);
       }
    }
 }

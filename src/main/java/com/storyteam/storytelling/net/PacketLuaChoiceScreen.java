@@ -1,7 +1,6 @@
 package com.storyteam.storytelling.net;
 
-import com.storyteam.storytelling.client.screen.LuaChoiceScreen;
-import net.minecraft.client.Minecraft;
+import com.storyteam.storytelling.client.screen.LuaChoiceScreens;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -53,11 +52,6 @@ public class PacketLuaChoiceScreen implements IPacket {
 
    @OnlyIn(Dist.CLIENT)
    @Override public void clientExecute(PacketContext ctx) {
-      Minecraft client = Minecraft.getInstance();
-      if (labels.length == 0) {
-         if (client.screen instanceof LuaChoiceScreen screen && screen.matches(scriptId, actionIndex)) client.setScreen(null);
-      } else if (client.screen == null) {
-         client.setScreen(new LuaChoiceScreen(scriptId, actionIndex, prompt, labels));
-      }
+      LuaChoiceScreens.receive(scriptId, actionIndex, prompt, labels);
    }
 }
