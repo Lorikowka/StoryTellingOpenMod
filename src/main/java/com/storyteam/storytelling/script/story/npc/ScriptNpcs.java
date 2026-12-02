@@ -23,7 +23,7 @@ public final class ScriptNpcs {
    public static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Storytelling.MODID);
    public static final RegistryObject<EntityType<ScriptNpcEntity>> SCRIPT_NPC = TYPES.register("script_npc",
       () -> EntityType.Builder.of(ScriptNpcEntity::new, MobCategory.CREATURE)
-         .sized(0.6f, 1.8f).clientTrackingRange(8).build("storytelling:script_npc"));
+         .sized(0.6f, 1.8f).clientTrackingRange(8).build("tellingengine:script_npc"));
 
    public static final RegistryObject<EntityType<STCameraEntity>> CAMERA = TYPES.register("st_camera_entity",
       () -> EntityType.Builder.<STCameraEntity>of(STCameraEntity::new, MobCategory.MISC)

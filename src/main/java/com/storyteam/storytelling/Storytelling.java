@@ -32,9 +32,9 @@ import org.zeith.hammerlib.api.proxy.IProxy;
 import org.zeith.hammerlib.compat.base.CompatList;
 import org.zeith.hammerlib.core.adapter.LanguageAdapter;
 
-@Mod("storytelling")
+@Mod(Storytelling.MODID)
 public class Storytelling {
-   public static final String MODID = "storytelling";
+   public static final String MODID = "tellingengine";
    public static final Logger LOG = LogManager.getLogger("Storytelling");
    public static final STCommonProxy PROXY = (STCommonProxy)IProxy.create(() -> STClientProxy::new, () -> STCommonProxy::new);
    public static final CompatList<BaseCompatST> COMPATS = CompatList.gather(BaseCompatST.class);
@@ -46,7 +46,7 @@ public class Storytelling {
    public Storytelling() {
       HammerAnimationsApi.LOG_RELOADS = false;
       System.setProperty("java.awt.headless", "false");
-      LanguageAdapter.registerMod("storytelling");
+      LanguageAdapter.registerMod(MODID);
       try {
          StoryWorkspace.initialize();
          LuaStory.initializeStoryDirectory(LuaStory.storyDirectory());

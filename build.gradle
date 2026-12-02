@@ -161,6 +161,21 @@ tasks.named('processResources', ProcessResources).configure {
     ]
     inputs.properties replaceProperties
 
+    // Source asset paths stay stable in the maintenance branch. Only the staged artifact adopts
+    // the new namespace; limit rewriting to game-resource JSON, not code, configs or user files.
+    filteringCharset = 'UTF-8'
+    filesMatching(['assets/**/*.json', 'data/**/*.json', 'assets/**/*.mcmeta']) {
+        filter { String line ->
+            line.replace('storytelling:', mod_id + ':')
+                .replace('"item.storytelling.script_reloader', '"item.' + mod_id + '.script_reloader')
+        }
+    }
+    eachFile { resource ->
+        if (resource.path.startsWith('assets/storytelling/') || resource.path.startsWith('data/storytelling/')) {
+            resource.path = resource.path.replaceFirst('^(assets|data)/storytelling/', '$1/' + mod_id + '/')
+        }
+    }
+
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
     }
@@ -355,8 +370,9 @@ if (providers.gradleProperty('engineOnly').isPresent()) {
         inputs.property('engineOnlyResources', engineFiles.sort())
         exclude { entry ->
             def path = entry.relativePath.pathString
+            def sourcePath = path.replaceFirst('^(assets|data)/' + mod_id + '/', '$1/storytelling/')
             (path.startsWith('assets/') || path.startsWith('data/')) &&
-                (entry.isDirectory() ? !engineFiles.any { it.startsWith(path + '/') } : !engineFiles.contains(path))
+                (entry.isDirectory() ? !engineFiles.any { it.startsWith(sourcePath + '/') } : !engineFiles.contains(sourcePath))
         }
         from 'src/engineOnly/resources'
     }

@@ -34,7 +34,7 @@ public class EmotionRenderData {
 
    public void render(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
       float alpha = Mth.clamp((float)this.ticks / 100.0F, 0.0F, 1.0F);
-      ResourceLocation textureLocation = Resources.location("storytelling", "textures/system/emotions/" + this.emotion.getPath() + ".png");
+      ResourceLocation textureLocation = Resources.location("tellingengine", "textures/system/emotions/" + this.emotion.getPath() + ".png");
 
       for (int i = 0; i < this.x.length; i++) {
          float lx = this.x[i];

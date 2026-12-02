@@ -28,7 +28,7 @@ import org.zeith.hammerlib.net.Network;
 import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(
-   modid = "storytelling",
+   modid = "tellingengine",
    bus = Bus.FORGE,
    value = {Dist.CLIENT}
 )

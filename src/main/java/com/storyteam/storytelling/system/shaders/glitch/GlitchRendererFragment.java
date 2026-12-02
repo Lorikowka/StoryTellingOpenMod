@@ -19,7 +19,7 @@ public class GlitchRendererFragment {
 
    public GlitchRendererFragment() {
       try {
-         this.shader = new ShaderInstance(mc.getResourceManager(), new ResourceLocation("storytelling", "glitch"), DefaultVertexFormat.POSITION_COLOR_TEX);
+         this.shader = new ShaderInstance(mc.getResourceManager(), new ResourceLocation("tellingengine", "glitch"), DefaultVertexFormat.POSITION_COLOR_TEX);
       } catch (IOException var2) {
          Storytelling.LOG.error("Failed to load shader", var2);
       }

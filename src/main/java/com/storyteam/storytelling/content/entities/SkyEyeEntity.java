@@ -113,10 +113,10 @@ public class SkyEyeEntity extends AnimatedEntity implements IGazingEntity {
          ChunkPos current = this.chunkPosition();
          if (this.forcedChunk == null || !this.forcedChunk.equals(current)) {
             if (this.forcedChunk != null) {
-               ForgeChunkManager.forceChunk(serverLevel, "storytelling", this, this.forcedChunk.x, this.forcedChunk.z, false, true);
+               ForgeChunkManager.forceChunk(serverLevel, "tellingengine", this, this.forcedChunk.x, this.forcedChunk.z, false, true);
             }
 
-            ForgeChunkManager.forceChunk(serverLevel, "storytelling", this, current.x, current.z, true, true);
+            ForgeChunkManager.forceChunk(serverLevel, "tellingengine", this, current.x, current.z, true, true);
             this.forcedChunk = current;
          }
       }

@@ -242,7 +242,7 @@ public class Characters implements CharactersST8 {
                   type,
                   Arrays.stream(textures)
                      .map(
-                        texture -> !texture.startsWith("storytelling") && !texture.startsWith("minecraft:")
+                        texture -> !texture.startsWith("tellingengine") && !texture.startsWith("minecraft:")
                               ? (texture.startsWith("textures/entity/") ? St.id(texture) : St.id("textures/entity/" + texture))
                               : Resources.location(texture)
                      )

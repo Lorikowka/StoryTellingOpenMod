@@ -20,7 +20,7 @@ public class STChunkLoader implements LoadingValidationCallback {
 
    public STChunkLoader() {
       MinecraftForge.EVENT_BUS.register(this);
-      ForgeChunkManager.setForcedChunkLoadingCallback("storytelling", this);
+      ForgeChunkManager.setForcedChunkLoadingCallback("tellingengine", this);
    }
 
    public void validateTickets(@NotNull ServerLevel level, @NotNull TicketHelper ticketHelper) {
@@ -36,7 +36,7 @@ public class STChunkLoader implements LoadingValidationCallback {
       if (!this.map.containsKey(refId)) {
          this.map.put(refId, entity);
          ChunkPos chunkPos = entity.chunkPosition();
-         ForgeChunkManager.forceChunk(level, "storytelling", entity, chunkPos.x, chunkPos.z, true, true);
+         ForgeChunkManager.forceChunk(level, "tellingengine", entity, chunkPos.x, chunkPos.z, true, true);
       }
    }
 
@@ -44,7 +44,7 @@ public class STChunkLoader implements LoadingValidationCallback {
       if (this.map.containsKey(refId)) {
          Entity entity = this.map.get(refId);
          ChunkPos chunkPos = entity.chunkPosition();
-         ForgeChunkManager.forceChunk(level, "storytelling", entity, chunkPos.x, chunkPos.z, false, true);
+         ForgeChunkManager.forceChunk(level, "tellingengine", entity, chunkPos.x, chunkPos.z, false, true);
          this.map.remove(refId);
       }
    }
@@ -66,9 +66,9 @@ public class STChunkLoader implements LoadingValidationCallback {
          if (storyEntity.isStorytellingEntity() && this.map.containsKey(storyEntity.getStoryName())) {
             ServerLevel level = (ServerLevel)e.getEntity().level();
             ChunkPos lastPos = e.getOldPos().chunk();
-            ForgeChunkManager.forceChunk(level, "storytelling", e.getEntity(), lastPos.x, lastPos.z, false, true);
+            ForgeChunkManager.forceChunk(level, "tellingengine", e.getEntity(), lastPos.x, lastPos.z, false, true);
             ChunkPos newPos = e.getNewPos().chunk();
-            ForgeChunkManager.forceChunk(level, "storytelling", e.getEntity(), newPos.x, newPos.z, true, true);
+            ForgeChunkManager.forceChunk(level, "tellingengine", e.getEntity(), newPos.x, newPos.z, true, true);
          }
       }
    }

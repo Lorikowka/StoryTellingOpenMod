@@ -67,7 +67,7 @@ public class ScriptCommand {
                                                             "script"
                                                          )
                                                          .then(Commands.literal("environment").executes(ctx -> {
-                                                            String ver = ((IModInfo)ModList.get().getModFileById("storytelling").getMods().get(0))
+                                                            String ver = ((IModInfo)ModList.get().getModFileById("tellingengine").getMods().get(0))
                                                                .getVersion()
                                                                .toString();
                                                             sendSuccess(

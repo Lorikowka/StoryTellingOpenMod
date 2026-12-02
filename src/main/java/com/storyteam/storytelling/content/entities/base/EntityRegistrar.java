@@ -55,7 +55,7 @@ public class EntityRegistrar<T extends Entity> {
    public EntityRegistrar(EntityRegistrar.EntityRegisrarHolder holder, EntityFactory<T> factory, MobCategory category) {
       this.holder = holder;
       this.builder = net.minecraft.world.entity.EntityType.Builder.of(factory, category).sized(0.5F, 1.8F);
-      this.type = Suppliers.memoize(() -> this.builder.build("storytelling"));
+      this.type = Suppliers.memoize(() -> this.builder.build("tellingengine"));
    }
 
    public EntityRegistrar<T> texture(ResourceLocation texture) {

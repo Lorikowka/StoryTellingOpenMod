@@ -32,7 +32,7 @@ public class UnusedItemModelDetector extends InDirFileDetector {
 
    @Override
    protected Path scope(ResourceType type, Path rootDir, KeyMap context) throws IOException {
-      return rootDir.resolve("storytelling").resolve("models");
+      return rootDir.resolve("tellingengine").resolve("models");
    }
 
    @Override

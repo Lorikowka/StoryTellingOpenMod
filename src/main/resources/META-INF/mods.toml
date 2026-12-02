@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 
 [[mods]]
-modId="storytelling"
+modId="${mod_id}"
 version="${mod_version}"
 displayName="TellingEngine"
 credits="Original Storytelling contributors"
@@ -12,31 +12,31 @@ description = '''
 Lua story engine for Minecraft 1.20.1: NPCs, dialogue, quests and in-game editors.
 '''
 
-[[dependencies.storytelling]]
+[[dependencies.${mod_id}]]
     modId="forge"
     mandatory=true
     versionRange="[47,)"
     ordering="NONE"
     side="BOTH"
-[[dependencies.storytelling]]
+[[dependencies.${mod_id}]]
     modId="minecraft"
     mandatory=true
     versionRange="[1.20.1,1.21)"
     ordering="NONE"
     side="BOTH"
-[[dependencies.storytelling]]
+[[dependencies.${mod_id}]]
     modId="hammeranims"
     mandatory=true
     versionRange="[20.1.38,)"
     ordering="AFTER"
     side="BOTH"
-[[dependencies.storytelling]]
+[[dependencies.${mod_id}]]
     modId="hammerlib"
     mandatory=true
     versionRange="[20.1.48,)"
     ordering="AFTER"
     side="BOTH"
-[[dependencies.storytelling]]
+[[dependencies.${mod_id}]]
     modId="gfbs_gltf"
     mandatory=true
     versionRange="[1.5.1,2.0.0)"

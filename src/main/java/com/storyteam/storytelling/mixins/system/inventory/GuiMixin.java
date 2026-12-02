@@ -28,10 +28,10 @@ public abstract class GuiMixin {
    @Shadow
    @Final
    protected Minecraft minecraft;
-   private static final ResourceLocation NEW_HOTBAR = Resources.location("storytelling", "textures/system/inventory/hotbar.png");
-   private static final ResourceLocation NEW_SELECTION = Resources.location("storytelling", "textures/system/inventory/selection.png");
-   private static final ResourceLocation NEW_LOCK = Resources.location("storytelling", "textures/system/inventory/lock.png");
-   private static final ResourceLocation LEFT_HAND = Resources.location("storytelling", "textures/system/inventory/left_hand.png");
+   private static final ResourceLocation NEW_HOTBAR = Resources.location("tellingengine", "textures/system/inventory/hotbar.png");
+   private static final ResourceLocation NEW_SELECTION = Resources.location("tellingengine", "textures/system/inventory/selection.png");
+   private static final ResourceLocation NEW_LOCK = Resources.location("tellingengine", "textures/system/inventory/lock.png");
+   private static final ResourceLocation LEFT_HAND = Resources.location("tellingengine", "textures/system/inventory/left_hand.png");
 
    @Shadow
    protected abstract void renderSlot(GuiGraphics var1, int var2, int var3, float var4, Player var5, ItemStack var6, int var7);

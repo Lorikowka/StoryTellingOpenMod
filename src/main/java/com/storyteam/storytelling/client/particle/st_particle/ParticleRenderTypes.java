@@ -37,7 +37,7 @@ public class ParticleRenderTypes {
 
       @Override
       public String toString() {
-         return "storytelling:quad_gradient_tint";
+         return "tellingengine:quad_gradient_tint";
       }
    };
    public static final ParticleRenderType RENDERER_BLUR = new ParticleRenderType() {
@@ -66,7 +66,7 @@ public class ParticleRenderTypes {
 
       @Override
       public String toString() {
-         return "storytelling:quad_gradient_tint";
+         return "tellingengine:quad_gradient_tint";
       }
    };
    public static final ParticleRenderType RENDERER_STANDARD_BLEND = new ParticleRenderType() {
@@ -89,7 +89,7 @@ public class ParticleRenderTypes {
 
       @Override
       public String toString() {
-         return "storytelling:quad_tint";
+         return "tellingengine:quad_tint";
       }
    };
    public static final ParticleRenderType RENDERER_STANDARD_BLEND_BLUR = new ParticleRenderType() {
@@ -114,7 +114,7 @@ public class ParticleRenderTypes {
 
       @Override
       public String toString() {
-         return "storytelling:quad_tint";
+         return "tellingengine:quad_tint";
       }
    };
    public static final ParticleRenderType HUY = new ParticleRenderType() {

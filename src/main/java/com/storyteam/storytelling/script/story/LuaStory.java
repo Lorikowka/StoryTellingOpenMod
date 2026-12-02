@@ -1451,8 +1451,8 @@ public final class LuaStory {
          if (!model.matches("[a-z0-9_/-]+\\.(?:glb|gltf)") || model.contains("..")) {
             throw new IllegalArgumentException("NPC model must be a .glb or .gltf file in ST/assets/models: " + model);
          }
-         npc(key, "storytelling:script_npc", name);
-         npcs.put(key, new NpcSpec("storytelling:script_npc", name, "models/" + model, 0.6f, 1.8f));
+         npc(key, "tellingengine:script_npc", name);
+         npcs.put(key, new NpcSpec("tellingengine:script_npc", name, "models/" + model, 0.6f, 1.8f));
       }
 
       private void npcHitbox(String key, float width, float height) {

@@ -1,6 +1,6 @@
 # TellingEngine — Forge MDK
 
-Сюжетный движок TellingEngine для Minecraft 1.20.1 и Forge 47.4.28. Технический mod ID текущей версии — `storytelling`: он сохранён для совместимости с существующими мирами до проверки миграции зарегистрированных блоков и сущностей.
+Сюжетный движок TellingEngine для Minecraft 1.20.1 и Forge 47.4.28. Технический mod ID этой версии — `tellingengine`. Профиль `engine-only` предназначен для новых карт; не открывайте им оригиналы старых миров с ID `storytelling`.
 
 - `src/main/java/com/storyteam/storytelling` — Java-код мода.
 - `src/main/resources` — ресурсы, данные и метаданные мода.

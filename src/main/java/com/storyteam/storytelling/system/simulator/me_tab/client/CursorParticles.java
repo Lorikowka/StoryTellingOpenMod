@@ -11,7 +11,7 @@ import org.joml.Vector2f;
 
 public class CursorParticles {
    private static final Random RANDOM = new Random();
-   private static final UIParticle.Texture2D TEXTURE = new UIParticle.Texture2D(new ResourceLocation("storytelling:textures/particle/circle_tint.png"), 64, 64);
+   private static final UIParticle.Texture2D TEXTURE = new UIParticle.Texture2D(new ResourceLocation("tellingengine:textures/particle/circle_tint.png"), 64, 64);
 
    public static void spawnAtCursor(float mouseX, float mouseY, Screen screen) {
       Minecraft mc = Minecraft.getInstance();

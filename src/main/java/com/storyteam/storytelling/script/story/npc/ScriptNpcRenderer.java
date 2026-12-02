@@ -131,10 +131,10 @@ public final class ScriptNpcRenderer extends EntityRenderer<ScriptNpcEntity> {
       if (!model.matches("models/[a-z0-9_/-]+\\.(?:glb|gltf)")) {
          throw new IOException("Invalid model path: " + model);
       }
-      ResourceLocation id = new ResourceLocation("storytelling", model);
+      ResourceLocation id = new ResourceLocation("tellingengine", model);
       Path root = StoryWorkspace.assets().toAbsolutePath().normalize();
       return GltfLoader.load(id, location -> {
-         if (!"storytelling".equals(location.getNamespace())) {
+         if (!"tellingengine".equals(location.getNamespace())) {
             throw new IOException("External namespace in glTF asset: " + location);
          }
          Path file = root.resolve(location.getPath()).normalize();

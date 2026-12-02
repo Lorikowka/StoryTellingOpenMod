@@ -188,7 +188,7 @@ public class RenderLevelEvent {
 
          for (int i = 0; i < data.size(); i++) {
             EmotionRenderData renderData = data.get(i);
-            ResourceLocation textureLocation = Resources.location("storytelling", "textures/system/emotions/" + renderData.getEmotion().getPath() + ".png");
+            ResourceLocation textureLocation = Resources.location("tellingengine", "textures/system/emotions/" + renderData.getEmotion().getPath() + ".png");
             float totalIconsWidth = (float)data.size() * 1.0F + (float)i * 0.1F;
             float startIconX = totalIconsWidth / 2.0F;
             float iconX = startIconX - (float)i * 1.0F - (float)i * 0.1F - 0.5F;

@@ -59,7 +59,7 @@ public class CircleTintParticle extends StoryTexturedSheetParticle {
 
       @Override
       public String toString() {
-         return "storytelling:circle_tint";
+         return "tellingengine:circle_tint";
       }
    };
    private static final ParticleRenderType RENDERER_STANDARD_BLEND = new ParticleRenderType() {
@@ -84,7 +84,7 @@ public class CircleTintParticle extends StoryTexturedSheetParticle {
 
       @Override
       public String toString() {
-         return "storytelling:circle_tint";
+         return "tellingengine:circle_tint";
       }
    };
 

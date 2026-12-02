@@ -42,7 +42,7 @@ import org.joml.Vector3d;
 import org.zeith.hammerlib.net.Network;
 
 @EventBusSubscriber(
-   modid = "storytelling",
+   modid = "tellingengine",
    bus = Bus.FORGE,
    value = {Dist.CLIENT}
 )

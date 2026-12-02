@@ -33,7 +33,7 @@ public class UnusedBlockStateDetector extends InDirFileDetector {
 
    @Override
    protected Path scope(ResourceType type, Path rootDir, KeyMap context) {
-      return rootDir.resolve("storytelling").resolve("blockstates");
+      return rootDir.resolve("tellingengine").resolve("blockstates");
    }
 
    @Override

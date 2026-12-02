@@ -110,7 +110,7 @@ public final class NpcPortraits {
       }
       NativeImage image = rasterize(head);
       if (image == null) return new Portrait(stamp, null);
-      ResourceLocation texture = new ResourceLocation("storytelling", "portrait/" +
+      ResourceLocation texture = new ResourceLocation("tellingengine", "portrait/" +
          Integer.toHexString(model.hashCode()) + "_" + Long.toHexString(stamp));
       Minecraft.getInstance().getTextureManager().register(texture, new DynamicTexture(image));
       return new Portrait(stamp, texture);
@@ -279,7 +279,7 @@ public final class NpcPortraits {
          }
       }
       if (!found || !Float.isFinite(bounds[0])) return null;
-      ResourceLocation id = new ResourceLocation("storytelling", "portraits/" +
+      ResourceLocation id = new ResourceLocation("tellingengine", "portraits/" +
          Integer.toHexString(model.hashCode()) + "_" + Long.toHexString(stamp) + ".glb");
       GltfAsset asset = new GltfAsset(id, source.scenes(), source.nodes(), meshes, source.materials(),
          source.textures(), source.skins(), source.animations(), source.extensionsUsed(),

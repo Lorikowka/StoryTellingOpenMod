@@ -65,7 +65,7 @@ public class ItemEntityOnHand extends Item implements IHiddenFromJeiItem, IRegis
                String path = pType.getDirectory() + "/" + pLocation.getNamespace() + "/" + pLocation.getPath();
                return ItemEntityOnHand.ALL_ITEMS.contains(path)
                   ? () -> new ByteArrayInputStream(
-                        "{\n   \"render_type\": \"cutout\",\n   \"parent\": \"storytelling:item/builtin/ister\"\n}".getBytes(StandardCharsets.UTF_8)
+                        "{\n   \"render_type\": \"cutout\",\n   \"parent\": \"tellingengine:item/builtin/ister\"\n}".getBytes(StandardCharsets.UTF_8)
                      )
                   : null;
             }
@@ -83,7 +83,7 @@ public class ItemEntityOnHand extends Item implements IHiddenFromJeiItem, IRegis
             }
 
             public Set<String> getNamespaces(PackType pType) {
-               return Set.of("storytelling");
+               return Set.of("tellingengine");
             }
 
             @Nullable

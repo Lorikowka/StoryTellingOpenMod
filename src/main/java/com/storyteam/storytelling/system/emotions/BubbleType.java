@@ -14,10 +14,10 @@ public enum BubbleType {
    public final ResourceLocation TAIL;
 
    private BubbleType(String left, String mid, String right, String full, String tail) {
-      this.LEFT = Resources.location("storytelling", "textures/system/emotions/" + left + ".png");
-      this.MID = Resources.location("storytelling", "textures/system/emotions/" + mid + ".png");
-      this.RIGHT = Resources.location("storytelling", "textures/system/emotions/" + right + ".png");
-      this.FULL = Resources.location("storytelling", "textures/system/emotions/" + full + ".png");
-      this.TAIL = Resources.location("storytelling", "textures/system/emotions/" + tail + ".png");
+      this.LEFT = Resources.location("tellingengine", "textures/system/emotions/" + left + ".png");
+      this.MID = Resources.location("tellingengine", "textures/system/emotions/" + mid + ".png");
+      this.RIGHT = Resources.location("tellingengine", "textures/system/emotions/" + right + ".png");
+      this.FULL = Resources.location("tellingengine", "textures/system/emotions/" + full + ".png");
+      this.TAIL = Resources.location("tellingengine", "textures/system/emotions/" + tail + ".png");
    }
 }

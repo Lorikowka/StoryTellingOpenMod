@@ -25,7 +25,7 @@ public final class ScriptTools {
             ItemStack stack = player.getItemInHand(hand);
             if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
                if (!serverPlayer.hasPermissions(2)) {
-                  serverPlayer.displayClientMessage(Component.translatable("item.storytelling.script_reloader.denied"), true);
+                  serverPlayer.displayClientMessage(Component.translatable("item.tellingengine.script_reloader.denied"), true);
                   return InteractionResultHolder.fail(stack);
                }
                serverPlayer.server.getCommands().performPrefixedCommand(serverPlayer.createCommandSourceStack(), "script reload");

@@ -38,14 +38,14 @@ public interface IUnusedFileDetector {
    static <E> Stream<Entry<ResourceLocation, E>> stObjects(Registry<E> registry) {
       return registry.entrySet()
          .stream()
-         .filter(e -> ((ResourceKey)e.getKey()).location().getNamespace().equals("storytelling"))
+         .filter(e -> ((ResourceKey)e.getKey()).location().getNamespace().equals("tellingengine"))
          .map(e -> Map.entry(((ResourceKey)e.getKey()).location(), (E)e.getValue()));
    }
 
    static <E> Stream<Entry<ResourceLocation, E>> stObjects(IForgeRegistry<E> registry) {
       return registry.getEntries()
          .stream()
-         .filter(e -> ((ResourceKey)e.getKey()).location().getNamespace().equals("storytelling"))
+         .filter(e -> ((ResourceKey)e.getKey()).location().getNamespace().equals("tellingengine"))
          .map(e -> Map.entry(((ResourceKey)e.getKey()).location(), (E)e.getValue()));
    }
 }

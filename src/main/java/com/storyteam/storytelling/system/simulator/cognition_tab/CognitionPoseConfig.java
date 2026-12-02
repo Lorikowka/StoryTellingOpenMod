@@ -30,7 +30,7 @@ public class CognitionPoseConfig {
    @OnlyIn(Dist.CLIENT)
    private static JsonObject loadRaw() {
       JsonObject json = new JsonObject();
-      ResourceLocation loc = new ResourceLocation("storytelling", "cognition_poses.json");
+      ResourceLocation loc = new ResourceLocation("tellingengine", "cognition_poses.json");
       Resource resource = (Resource)Minecraft.getInstance().getResourceManager().getResource(loc).orElse(null);
       if (resource != null) {
          try (InputStreamReader reader = new InputStreamReader(resource.open(), StandardCharsets.UTF_8)) {

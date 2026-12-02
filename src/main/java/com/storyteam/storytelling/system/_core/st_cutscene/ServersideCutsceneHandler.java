@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
 import org.zeith.hammerlib.net.Network;
 
 @EventBusSubscriber(
-   modid = "storytelling",
+   modid = "tellingengine",
    bus = Bus.FORGE
 )
 public class ServersideCutsceneHandler {

@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.system.simulator.cognition_tab;
 
+import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.init.CapsST;
 import com.storyteam.storytelling.system.currency.storage.CurrencyStorage;
 import com.storyteam.storytelling.system.simulator.cognition_tab.capability.CognitionCapability;
@@ -241,6 +242,8 @@ public class CognitionHelper {
    }
 
    public static void syncAllData(Player player) {
+      // The standalone engine does not ship the old simulator screen or its shaders.
+      if (EngineProfile.engineOnly()) return;
       if (player != null) {
          if (player instanceof ServerPlayer serverPlayer) {
             Optional<CognitionCapability> optional = getOptional(serverPlayer);

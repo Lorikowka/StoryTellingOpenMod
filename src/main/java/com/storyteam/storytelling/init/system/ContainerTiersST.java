@@ -11,7 +11,7 @@ import org.zeith.hammerlib.annotations.SimplyRegister;
 public interface ContainerTiersST {
    @RegistryName("test_tier")
    ContainerTier TEST_TIER = new ContainerTier(
-      ContainerTierElement.builder().item("storytelling:soup").chance(0.5).minCount(1).maxCount(6).maxDrop(2).build(),
+      ContainerTierElement.builder().item("tellingengine:soup").chance(0.5).minCount(1).maxCount(6).maxDrop(2).build(),
       ContainerTierElement.builder().mcItem(new ItemStack(Items.ARROW)).chance(0.2F).minCount(16).maxCount(32).maxDrop(2).build()
    );
    @RegistryName("test_products_tier")
@@ -118,7 +118,7 @@ public interface ContainerTiersST {
    );
    @RegistryName("food_tier")
    ContainerTier FOOD_TIER = new ContainerTier(
-      ContainerTierElement.builder().item("storytelling:soup").chance(0.5).minCount(1).maxCount(1).maxDrop(2).build(),
+      ContainerTierElement.builder().item("tellingengine:soup").chance(0.5).minCount(1).maxCount(1).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:apple").chance(0.2F).minCount(1).maxCount(1).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:carrot").chance(0.2F).minCount(1).maxCount(1).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:potato").chance(0.2F).minCount(1).maxCount(1).maxDrop(2).build()
@@ -146,7 +146,7 @@ public interface ContainerTiersST {
    );
    @RegistryName("upgrade_tier")
    ContainerTier UPGRADE_TIER = new ContainerTier(
-      ContainerTierElement.builder().item("storytelling:wirecoil_steel_st").chance(0.2F).minCount(1).maxCount(2).maxDrop(2).build(),
+      ContainerTierElement.builder().item("tellingengine:wirecoil_steel_st").chance(0.2F).minCount(1).maxCount(2).maxDrop(2).build(),
       ContainerTierElement.builder().item("immersiveengineering:ingot_lead").chance(0.2F).minCount(1).maxCount(4).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:iron_ingot").chance(0.2F).minCount(1).maxCount(3).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:copper_ingot").chance(0.2F).minCount(1).maxCount(3).maxDrop(2).build(),
@@ -156,7 +156,7 @@ public interface ContainerTiersST {
       ContainerTierElement.builder().item("create:zinc_ingot").chance(0.3F).minCount(1).maxCount(3).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:quartz").chance(0.4F).minCount(1).maxCount(3).maxDrop(2).build(),
       ContainerTierElement.builder().item("caupona:walnut").chance(0.3F).minCount(1).maxCount(3).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:fluorescent_tube_st").chance(0.3F).minCount(1).maxCount(2).maxDrop(2).build()
+      ContainerTierElement.builder().item("tellingengine:fluorescent_tube_st").chance(0.3F).minCount(1).maxCount(2).maxDrop(2).build()
    );
    @RegistryName("build_tier")
    ContainerTier BUILD_TIER = new ContainerTier(
@@ -164,9 +164,9 @@ public interface ContainerTiersST {
       ContainerTierElement.builder().item("minecraft:iron_ingot").chance(0.2F).minCount(1).maxCount(4).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:copper_ingot").chance(0.2F).minCount(1).maxCount(4).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:sand").chance(0.8F).minCount(2).maxCount(6).maxDrop(3).build(),
-      ContainerTierElement.builder().item("storytelling:soup").chance(0.5).minCount(1).maxCount(3).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:wirecoil_steel_st").chance(0.2F).minCount(1).maxCount(2).maxDrop(2).build(),
-      ContainerTierElement.builder().item("storytelling:fluorescent_tube_st").chance(0.3F).minCount(1).maxCount(2).maxDrop(2).build(),
+      ContainerTierElement.builder().item("tellingengine:soup").chance(0.5).minCount(1).maxCount(3).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:wirecoil_steel_st").chance(0.2F).minCount(1).maxCount(2).maxDrop(2).build(),
+      ContainerTierElement.builder().item("tellingengine:fluorescent_tube_st").chance(0.3F).minCount(1).maxCount(2).maxDrop(2).build(),
       ContainerTierElement.builder().item("thermal:tin_ingot").chance(0.2F).minCount(1).maxCount(4).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:paper").chance(0.4F).minCount(1).maxCount(3).maxDrop(5).build(),
       ContainerTierElement.builder().item("immersiveengineering:ingot_aluminum").chance(0.2F).minCount(1).maxCount(4).maxDrop(2).build(),
@@ -207,10 +207,10 @@ public interface ContainerTiersST {
    );
    @RegistryName("medkit_tier")
    ContainerTier MEDKIT_TIER = new ContainerTier(
-      ContainerTierElement.builder().item("storytelling:system/med_department/antidote_item").chance(0.3F).minCount(1).maxCount(2).maxDrop(2).build(),
-      ContainerTierElement.builder().item("storytelling:system/med_department/morphine_item").chance(0.3F).minCount(1).maxCount(2).maxDrop(2).build(),
-      ContainerTierElement.builder().item("storytelling:system/med_department/bandage_item").chance(0.4F).minCount(1).maxCount(2).maxDrop(2).build(),
-      ContainerTierElement.builder().item("storytelling:system/med_department/med_kit").chance(0.2F).minCount(1).maxCount(1).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:system/med_department/antidote_item").chance(0.3F).minCount(1).maxCount(2).maxDrop(2).build(),
+      ContainerTierElement.builder().item("tellingengine:system/med_department/morphine_item").chance(0.3F).minCount(1).maxCount(2).maxDrop(2).build(),
+      ContainerTierElement.builder().item("tellingengine:system/med_department/bandage_item").chance(0.4F).minCount(1).maxCount(2).maxDrop(2).build(),
+      ContainerTierElement.builder().item("tellingengine:system/med_department/med_kit").chance(0.2F).minCount(1).maxCount(1).maxDrop(1).build(),
       ContainerTierElement.builder().item("supplementaries:bunting").chance(0.5).minCount(1).maxCount(4).maxDrop(3).build(),
       ContainerTierElement.builder().item("minecraft:paper").chance(0.8F).minCount(1).maxCount(7).maxDrop(4).build(),
       ContainerTierElement.builder().item("minecraft:dried_kelp").chance(0.6F).minCount(1).maxCount(5).maxDrop(3).build(),
@@ -281,25 +281,25 @@ public interface ContainerTiersST {
       ContainerTierElement.builder().item("meadow:cheesecake_slice").chance(0.2).minCount(1).maxCount(1).maxDrop(2).build(),
       ContainerTierElement.builder().item("thermal:peanut_butter").chance(0.2).minCount(1).maxCount(1).maxDrop(2).build(),
       ContainerTierElement.builder().item("farmersdelight:melon_juice").chance(0.2).minCount(1).maxCount(1).maxDrop(2).build(),
-      ContainerTierElement.builder().item("storytelling:green_slimeboost").chance(0.05).minCount(1).maxCount(2).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:blue_slimeboost").chance(0.05).minCount(1).maxCount(2).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:white_slimeboost").chance(0.05).minCount(1).maxCount(2).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:yellow_slimeboost").chance(0.05).minCount(1).maxCount(2).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:red_slimeboost").chance(0.05).minCount(1).maxCount(2).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:cube_slime").chance(0.2).minCount(1).maxCount(10).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:system/med_department/morphine_item").chance(0.04).minCount(1).maxCount(2).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:system/med_department/bandage_item").chance(0.04).minCount(1).maxCount(2).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:system/med_department/med_kit").chance(0.02).minCount(1).maxCount(1).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:green_slimeboost").chance(0.05).minCount(1).maxCount(2).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:blue_slimeboost").chance(0.05).minCount(1).maxCount(2).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:white_slimeboost").chance(0.05).minCount(1).maxCount(2).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:yellow_slimeboost").chance(0.05).minCount(1).maxCount(2).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:red_slimeboost").chance(0.05).minCount(1).maxCount(2).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:cube_slime").chance(0.2).minCount(1).maxCount(10).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:system/med_department/morphine_item").chance(0.04).minCount(1).maxCount(2).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:system/med_department/bandage_item").chance(0.04).minCount(1).maxCount(2).maxDrop(1).build(),
+      ContainerTierElement.builder().item("tellingengine:system/med_department/med_kit").chance(0.02).minCount(1).maxCount(1).maxDrop(1).build(),
       ContainerTierElement.builder().item("immersiveengineering:ingot_lead").chance(0.3).minCount(1).maxCount(8).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:iron_ingot").chance(0.3).minCount(1).maxCount(8).maxDrop(2).build(),
       ContainerTierElement.builder().item("minecraft:iron_nugget").chance(0.3).minCount(8).maxCount(14).maxDrop(1).build(),
       ContainerTierElement.builder().item("immersiveengineering:nugget_lead").chance(0.3).minCount(8).maxCount(14).maxDrop(1).build(),
       ContainerTierElement.builder().item("minecraft:diamond").chance(0.1).minCount(1).maxCount(5).maxDrop(1).build(),
       ContainerTierElement.builder().item("immersiveengineering:nugget_uranium").chance(0.04).minCount(1).maxCount(20).maxDrop(1).build(),
-      ContainerTierElement.builder().item("storytelling:blue_tape").chance(0.08).minCount(1).maxCount(5).maxDrop(3).build(),
+      ContainerTierElement.builder().item("tellingengine:blue_tape").chance(0.08).minCount(1).maxCount(5).maxDrop(3).build(),
       ContainerTierElement.builder().item("pneumaticcraft:plastic").chance(0.08).minCount(1).maxCount(5).maxDrop(3).build(),
-      ContainerTierElement.builder().item("storytelling:system/lockpicking/lockpick").chance(0.1).minCount(1).maxCount(3).maxDrop(2).build(),
+      ContainerTierElement.builder().item("tellingengine:system/lockpicking/lockpick").chance(0.1).minCount(1).maxCount(3).maxDrop(2).build(),
       ContainerTierElement.builder().item("immersiveengineering:stick_iron").chance(0.2).minCount(1).maxCount(3).maxDrop(3).build(),
-      ContainerTierElement.builder().item("storytelling:sincoin").chance(0.6).minCount(1).maxCount(10).maxDrop(5).build()
+      ContainerTierElement.builder().item("tellingengine:sincoin").chance(0.6).minCount(1).maxCount(10).maxDrop(5).build()
    );
 }

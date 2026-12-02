@@ -38,7 +38,7 @@ public class LoggingController {
          new WebhookEmbed()
             .setColor(new Color(0, 247, 255).getRGB())
             .setTitle("Запуск клиента")
-            .addField(new EmbedField(true, "Версия", ModHelper.getModVersion("storytelling")))
+            .addField(new EmbedField(true, "Версия", ModHelper.getModVersion("tellingengine")))
             .addField(new EmbedField(true, "Имя", Storytelling.PROXY.getIngameName()))
       );
    }

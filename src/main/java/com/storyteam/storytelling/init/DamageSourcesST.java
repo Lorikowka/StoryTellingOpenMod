@@ -15,7 +15,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
 
 @EventBusSubscriber(
-   modid = "storytelling",
+   modid = "tellingengine",
    bus = Bus.FORGE
 )
 public class DamageSourcesST {
