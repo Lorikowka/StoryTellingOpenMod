@@ -23,7 +23,9 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public class ClientBaseHooks {
    @SubscribeEvent
    public static void inputUpdateMove(MovementInputUpdateEvent e) {
-      IStoryServer.get().postStoryEvent(EventType.MOVEMENT_INPUT_UPDATE, e);
+      // MovementInputUpdateEvent is a client-side object and is used by local scripts only.
+      IStoryServer.optionally(Minecraft.getInstance().getSingleplayerServer())
+         .ifPresent(server -> server.postStoryEvent(EventType.MOVEMENT_INPUT_UPDATE, e));
    }
 
    @SubscribeEvent(

@@ -14,6 +14,7 @@ import com.storyteam.storytelling.script.performer.Performer;
 import com.storyteam.storytelling.script.performer.ScriptPerformer;
 import com.storyteam.storytelling.script.performer.action.PerformerAction;
 import com.storyteam.storytelling.system._core.st_cutscene.ServersideCutsceneHandler;
+import com.storyteam.storytelling.util.ScriptUtils;
 import com.storyteam.storytelling.util.Title;
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -42,8 +43,6 @@ import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.CrashReport;
 import net.minecraft.ReportedException;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -282,51 +281,50 @@ public class ScriptEnvironment {
       }
    }
 
-   private static void reportScriptUpdateError(ScriptInstance script, Throwable error) {
+   private void reportScriptUpdateError(ScriptInstance script, Throwable error) {
       Storytelling.LOG.error("Error while updating script {}", script.getId(), error);
       String detail = error.getMessage();
       String message = "Ошибка сценария " + script.getId() + ": "
          + (detail == null || detail.isBlank() ? error.getClass().getSimpleName() : detail);
-      LocalPlayer local = Minecraft.getInstance().player;
-      if (local != null) local.sendSystemMessage(Component.literal(message).withStyle(ChatFormatting.RED));
+      ServerPlayer player = ScriptUtils.getPlayer(server.toMinecraftServer());
+      if (player != null) player.sendSystemMessage(Component.literal(message).withStyle(ChatFormatting.RED));
    }
 
    public void loadScripts() {
-      if (FMLEnvironment.dist != Dist.DEDICATED_SERVER) {
-         Storytelling.LOG.info("Loading scripts...");
-         this.constructors.clear();
-         this.luaStories.clear();
-         this.luaStoryFiles.clear();
-         Int2ObjectMap<Class<? extends ScriptInstance>> mapped = new Int2ObjectOpenHashMap();
+      Storytelling.LOG.info("Loading scripts...");
+      this.constructors.clear();
+      this.luaStories.clear();
+      this.luaStoryFiles.clear();
+      Int2ObjectMap<Class<? extends ScriptInstance>> mapped = new Int2ObjectOpenHashMap();
 
-         List<Class<? extends ScriptInstance>> javaScripts = EngineProfile.engineOnly()
-            ? List.of() : ScanDataHelper.lookupAnnotatedTypes(Script.class, ScriptInstance.class);
-         for (Class<? extends ScriptInstance> type : javaScripts) {
-            int id = type.getAnnotation(Script.class).value();
-            if (mapped.containsKey(id)) {
-               throw new RuntimeException("Duplicate script id: " + id + ". Conflicting types: " + mapped.get(id) + " and " + type);
-            }
-
-            mapped.put(id, type);
-            Constructor<? extends ScriptInstance> constructor = null;
-
-            try {
-               constructor = type.getConstructor(ScriptEnvironment.class, int.class);
-               constructor.setAccessible(true);
-            } catch (Exception var7) {
-               Storytelling.LOG.warn("Failed to load script with id " + id + "!");
-            }
-
-            if (this.constructors.containsKey(id)) {
-               Storytelling.LOG.warn("Script ID " + id + " is already taken!");
-            } else if (constructor != null) {
-               this.constructors.put(id, constructor);
-            }
+      // Lua scenarios are shared; do not activate the old Java catalog on dedicated servers.
+      List<Class<? extends ScriptInstance>> javaScripts = EngineProfile.engineOnly() || FMLEnvironment.dist == Dist.DEDICATED_SERVER
+         ? List.of() : ScanDataHelper.lookupAnnotatedTypes(Script.class, ScriptInstance.class);
+      for (Class<? extends ScriptInstance> type : javaScripts) {
+         int id = type.getAnnotation(Script.class).value();
+         if (mapped.containsKey(id)) {
+            throw new RuntimeException("Duplicate script id: " + id + ". Conflicting types: " + mapped.get(id) + " and " + type);
          }
 
-         this.registerLuaStories(LuaStory.storyDirectory());
-         Storytelling.LOG.info("Scripts loaded. Registered " + this.constructors.size() + " scripts (" + this.luaStories.size() + " Lua).");
+         mapped.put(id, type);
+         Constructor<? extends ScriptInstance> constructor = null;
+
+         try {
+            constructor = type.getConstructor(ScriptEnvironment.class, int.class);
+            constructor.setAccessible(true);
+         } catch (Exception var7) {
+            Storytelling.LOG.warn("Failed to load script with id " + id + "!");
+         }
+
+         if (this.constructors.containsKey(id)) {
+            Storytelling.LOG.warn("Script ID " + id + " is already taken!");
+         } else if (constructor != null) {
+            this.constructors.put(id, constructor);
+         }
       }
+
+      this.registerLuaStories(LuaStory.storyDirectory());
+      Storytelling.LOG.info("Scripts loaded. Registered " + this.constructors.size() + " scripts (" + this.luaStories.size() + " Lua).");
    }
 
    /** Registers new story IDs from Lua files while preserving existing Java script IDs. */
