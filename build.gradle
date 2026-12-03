@@ -399,6 +399,33 @@ tasks.named('processResources', ProcessResources).configure {
 
 // Stage the engine profile separately; the regular artifact remains unchanged.
 if (providers.gradleProperty('engineOnly').isPresent()) {
+    def oldMapMixins = [
+        'minecraft.BlockEntityLegacyIdMixin',
+        'minecraft.DataPackLegacyIdMixin',
+        'minecraft.InfestedBlockMixin',
+        'minecraft.WaterlilyBlockMixin'
+    ] as Set
+    def sourceMixinConfig = layout.projectDirectory.file('src/main/resources/mixins.storytelling.json')
+    def stagedMixinConfig = layout.buildDirectory.file('generated/engine-only/mixins.storytelling.json')
+    def stageEngineMixins = tasks.register('stageEngineMixins') {
+        inputs.file(sourceMixinConfig)
+        inputs.property('oldMapMixins', oldMapMixins.toList().sort())
+        outputs.file(stagedMixinConfig)
+        doLast {
+            def config = new groovy.json.JsonSlurper().parse(sourceMixinConfig.asFile)
+            def removed = [] as Set
+            ['mixins', 'client', 'server'].each { section ->
+                removed.addAll(config[section].findAll { oldMapMixins.contains(it) })
+                config[section] = config[section].findAll { !oldMapMixins.contains(it) }
+            }
+            if (removed != oldMapMixins) {
+                throw new GradleException('Review the engine-only Mixin exclusions after changing the base config')
+            }
+            def file = stagedMixinConfig.get().asFile
+            file.parentFile.mkdirs()
+            file.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(config)) + '\n', 'UTF-8')
+        }
+    }
     def engineFiles = Set.of(
         'assets/storytelling/lang/en_us.json',
         'assets/storytelling/lang/ru_ru.json',
@@ -420,6 +447,11 @@ if (providers.gradleProperty('engineOnly').isPresent()) {
     )
     tasks.named('processResources', ProcessResources).configure {
         inputs.property('engineOnlyResources', engineFiles.sort())
+        dependsOn stageEngineMixins
+        filesMatching('mixins.storytelling.json') {
+            if (it.file == sourceMixinConfig.asFile) it.exclude()
+        }
+        from stagedMixinConfig
         // Old cloud dependencies are not shipped; neither provider declarations nor the
         // old-map fluids/quest auto-name transformer belong in the engine-only profile.
         exclude 'META-INF/services/io.grpc.*', 'META-INF/services/java.security.Provider',
@@ -434,5 +466,6 @@ if (providers.gradleProperty('engineOnly').isPresent()) {
     }
     tasks.named('jar', Jar).configure {
         archiveClassifier = 'engine-only'
+        oldMapMixins.each { exclude 'com/storyteam/storytelling/mixins/' + it.replace('.', '/') + '.class' }
     }
 }

@@ -8,7 +8,7 @@ import warnings
 import zipfile
 from contextlib import redirect_stdout, redirect_stderr
 
-from audit_beta_artifact import ENGINE_ASSETS, ENGINE_MARKER, audit, load_approvals, main
+from audit_beta_artifact import ENGINE_ASSETS, ENGINE_MARKER, ENGINE_MIXIN_CONFIG, audit, load_approvals, main
 
 
 ASSET = "assets/example/textures/a.png"
@@ -64,7 +64,8 @@ class AuditBetaArtifactTest(unittest.TestCase):
             self.assertEqual(main(args + ["--include-project-code"]), 0)
 
     def test_engine_profile_checks_resources_marker_and_legacy_startup_metadata(self):
-        valid = [(name, b"fixture") for name in ENGINE_ASSETS]
+        valid = [(ENGINE_MIXIN_CONFIG, '{"mixins":[],"client":[],"server":[]}')]
+        valid += [(name, b"fixture") for name in sorted(ENGINE_ASSETS)]
         make_jar(self.jar, valid + [(ENGINE_MARKER, b"")])
         with zipfile.ZipFile(self.jar) as archive:
             _, issues = audit(archive, {}, engine_only=True)
@@ -78,6 +79,18 @@ class AuditBetaArtifactTest(unittest.TestCase):
             self.assertIn("Unexpected engine-only startup metadata: META-INF/coremods/auto_names.js", issues)
             self.assertIn("Unexpected engine-only startup metadata: META-INF/services/io.grpc.ServerProvider", issues)
             self.assertTrue(any(i.startswith("Missing engine-only resource:") for i in issues))
+
+    def test_engine_profile_rejects_legacy_mixins_and_inactive_class_copies(self):
+        old = "minecraft.InfestedBlockMixin"
+        legacy_class = "com/storyteam/storytelling/mixins/" + old.replace(".", "/") + ".class"
+        entries = [(name, b"fixture") for name in ENGINE_ASSETS] + [(ENGINE_MARKER, b"")]
+        for active in (True, False):
+            config = json.dumps({"mixins": [old] if active else [], "client": [], "server": []})
+            make_jar(self.jar, entries + [(ENGINE_MIXIN_CONFIG, config), (legacy_class, b"legacy")])
+            with zipfile.ZipFile(self.jar) as archive:
+                _, issues = audit(archive, {}, engine_only=True)
+                self.assertIn(f"Unexpected engine-only Mixin class: {old}", issues)
+                self.assertEqual(f"Unexpected engine-only Mixin: {old}" in issues, active)
 
     def test_jarjar_matches_archive(self):
         metadata = ("META-INF/jarjar/metadata.json", json.dumps({"jars": [{"path": NESTED}]}))

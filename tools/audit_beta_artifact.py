@@ -23,6 +23,11 @@ ENGINE_ASSETS = {
     *{"assets/tellingengine/textures/gui/engine/quests/" + name + ".png"
       for name in ("bg", "button", "quest_task_line", "quests_current", "quests_completed", "quests_failed")},
 }
+ENGINE_MIXIN_CONFIG = "mixins.storytelling.json"
+ENGINE_OLD_MAP_MIXINS = {
+    "minecraft.BlockEntityLegacyIdMixin", "minecraft.DataPackLegacyIdMixin",
+    "minecraft.InfestedBlockMixin", "minecraft.WaterlilyBlockMixin",
+}
 ENGINE_MARKER = "META-INF/tellingengine-engine-only"
 ENGINE_SERVICES = {"META-INF/services/javax.script.ScriptEngineFactory"}
 
@@ -83,6 +88,22 @@ def audit(archive, approvals, include_project_code=False, engine_only=False):
         old_metadata = {n for n in names if n == "META-INF/coremods.json" or n.startswith("META-INF/coremods/")
                         or n.startswith("META-INF/services/") and n not in ENGINE_SERVICES}
         issues.extend(f"Unexpected engine-only startup metadata: {n}" for n in sorted(old_metadata))
+        if ENGINE_MIXIN_CONFIG not in names:
+            issues.append("Engine-only Mixin config is missing")
+        else:
+            config = json.loads(archive.read(ENGINE_MIXIN_CONFIG))
+            sections = ("mixins", "client", "server")
+            if not isinstance(config, dict) or any(
+                not isinstance(config.get(key), list) or not all(isinstance(item, str) for item in config[key])
+                for key in sections
+            ):
+                raise ValueError("Invalid engine-only Mixin config")
+            active = {item for key in sections for item in config[key]}
+            for mixin in sorted(ENGINE_OLD_MAP_MIXINS):
+                if mixin in active:
+                    issues.append(f"Unexpected engine-only Mixin: {mixin}")
+                if PROJECT_CODE + "mixins/" + mixin.replace(".", "/") + ".class" in names:
+                    issues.append(f"Unexpected engine-only Mixin class: {mixin}")
 
     declared = set()
     metadata = "META-INF/jarjar/metadata.json"
