@@ -550,3 +550,10 @@ tasks.register('verifyStoryHistorySnapshot', JavaExec) {
     mainClass = 'com.storyteam.storytelling.net.StoryHistorySnapshotTest'
 }
 tasks.named('check') { dependsOn tasks.named('verifyStoryHistorySnapshot') }
+
+tasks.register('verifyDelayActionCheckpoint', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.storyteam.storytelling.script.performer.action.DelayActionCheckpointTest'
+}
+tasks.named('check') { dependsOn tasks.named('verifyDelayActionCheckpoint') }

@@ -19,14 +19,15 @@ def luaPackage = 'com/storyteam/storytelling/script/story/'
 def coreNames = [
     'LuaBlockProject', 'LuaCheckpoint', 'LuaParallelBranches', 'LuaStoryCompiler', 'LuaStoryPlan',
     'LuaStoryModules', 'LuaStoryPaths', 'LuaStorySources', 'LuaVariableStore',
-    'QuestJournal', 'QuestOperation', 'StoryFileWriter', 'StoryPackCatalog'
+    'QuestJournal', 'QuestOperation', 'StoryFileWriter', 'StoryPackCatalog', 'StoryTickDelay'
 ]
 // Reuse this exact list when excluding core sources from Forge's compiler.
 ext.portableSourcePaths = coreNames.collect { luaPackage + it + '.java' }.asImmutable()
 def standaloneTests = [
     'LuaBlockProjectStandaloneTest', 'LuaCheckpointStandaloneTest', 'LuaCompilerStandaloneTest',
     'LuaParallelBranchesStandaloneTest', 'LuaStorySourcesStandaloneTest',
-    'LuaVariableStoreStandaloneTest', 'QuestJournalStandaloneTest', 'LuaStoryPlanStandaloneTest'
+    'LuaVariableStoreStandaloneTest', 'QuestJournalStandaloneTest', 'LuaStoryPlanStandaloneTest',
+    'StoryTickDelayStandaloneTest'
 ]
 
 sourceSets {

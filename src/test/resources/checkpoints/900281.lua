@@ -1,0 +1,5 @@
+story(900281)
+part("main")
+var_set("wait_contract_started", true, "world")
+wait_ticks(600)
+var_set("wait_contract_finished", true, "world")
