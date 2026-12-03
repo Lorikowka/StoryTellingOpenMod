@@ -10,6 +10,7 @@ import com.storyteam.storytelling.net.PacketF8Press;
 import com.storyteam.storytelling.net.PacketF9Press;
 import com.storyteam.storytelling.net.PacketQuestJournalRequest;
 import com.storyteam.storytelling.net.StopTDCutscenePacket;
+import com.storyteam.storytelling.system.playerspeed.PlayerSpeedOverride;
 import com.storyteam.storytelling.system.sounds.SoundUtils;
 import com.storyteam.storytelling.system.tribute.client.screen.TributeScreen;
 import com.storyteam.storytelling.system.tribute.storage.TributeOfferStorage;
@@ -55,8 +56,6 @@ public class BindsST {
    public static final KeyMapping OPEN_TRIBUTE_SCREEN = new KeyMapping(
       "storytelling.key_bindings.open_tribute_screen", 73, "storytelling.key_bindings.category.name"
    );
-   public static final float NPC_WALKING_SPEED_VALUE_APPROXIMATION_FOR_PLAYER_SPEED = 0.044F;
-   public static Float overrideSpeed = null;
    public static boolean showVideotestInfo = false;
 
    @SubscribeEvent
@@ -108,7 +107,7 @@ public class BindsST {
       }
 
       if (OVERRIDE_SPEED.getKey().getType() == Type.KEYSYM && event.getKey() == OVERRIDE_SPEED.getKey().getValue() && event.getAction() == 1) {
-         overrideSpeed = overrideSpeed != null ? null : 0.044F;
+         PlayerSpeedOverride.toggle();
       }
    }
 

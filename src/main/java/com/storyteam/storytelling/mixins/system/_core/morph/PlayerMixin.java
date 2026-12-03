@@ -3,7 +3,7 @@ package com.storyteam.storytelling.mixins.system._core.morph;
 import com.storyteam.storytelling.EngineProfile;
 import com.google.common.base.MoreObjects;
 import com.storyteam.storytelling.api.animations.AnimationWithCondition;
-import com.storyteam.storytelling.init.BindsST;
+import com.storyteam.storytelling.system.playerspeed.PlayerSpeedOverride;
 import com.storyteam.storytelling.init.seasonal.MorphsST8;
 import com.storyteam.storytelling.init.system.MorphsST;
 import com.storyteam.storytelling.system._core.morph.IAnimatedPlayer;
@@ -204,7 +204,7 @@ public abstract class PlayerMixin extends LivingEntity implements IAnimatedPlaye
    public void getSpeed(CallbackInfoReturnable<Float> cir) {
       if (EngineProfile.engineOnly()) return;
       Player deez = (Player)(Object)this;
-      float speed = Optional.ofNullable(BindsST.overrideSpeed).orElse((float)deez.getAttributeValue(Attributes.MOVEMENT_SPEED));
+      float speed = Optional.ofNullable(PlayerSpeedOverride.current()).orElse((float)deez.getAttributeValue(Attributes.MOVEMENT_SPEED));
       if (((IAnimatedPlayer)deez).getMorph().equals(MorphsST8.SPOODER) && !deez.isCreative() && !deez.isSpectator()) {
          speed *= deez.isSprinting() ? 0.7F : 0.5F;
       }

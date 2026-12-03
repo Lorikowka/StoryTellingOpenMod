@@ -1,6 +1,6 @@
 package com.storyteam.storytelling.mixins.system.playerspeed;
 
-import com.storyteam.storytelling.init.BindsST;
+import com.storyteam.storytelling.system.playerspeed.PlayerSpeedOverride;
 import java.util.Optional;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,6 +16,6 @@ public class PlayerMixin {
       cancellable = true
    )
    public void getSpeed(CallbackInfoReturnable<Float> cir) {
-      Optional.ofNullable(BindsST.overrideSpeed).ifPresent(cir::setReturnValue);
+      Optional.ofNullable(PlayerSpeedOverride.current()).ifPresent(cir::setReturnValue);
    }
 }
