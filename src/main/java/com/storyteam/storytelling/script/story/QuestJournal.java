@@ -4,9 +4,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 
 /** Server-owned, world-wide quest state. Quest definitions and progress survive world reloads. */
 public final class QuestJournal {
@@ -137,57 +134,35 @@ public final class QuestJournal {
       return List.copyOf(entries);
    }
 
-   public CompoundTag save() {
-      CompoundTag root = new CompoundTag();
-      ListTag list = new ListTag();
-      for (Quest quest : quests.values()) {
-         CompoundTag entry = new CompoundTag();
-         entry.putString("id", quest.id);
-         entry.putString("title", quest.title);
-         entry.putString("source", quest.source);
-         entry.putString("description", quest.description);
-         entry.putString("status", quest.status.name());
-         ListTag tasks = new ListTag();
-         for (Task task : quest.tasks.values()) {
-            CompoundTag item = new CompoundTag();
-            item.putString("id", task.id);
-            item.putString("title", task.title);
-            item.putString("parent", task.parentId);
-            item.putBoolean("done", task.done);
-            item.putBoolean("hidden", task.hidden);
-            tasks.add(item);
-         }
-         entry.put("tasks", tasks);
-         list.add(entry);
-      }
-      root.put("quests", list);
-      return root;
+   /** Full state, including hidden tasks and inactive quests, for an injected storage format. */
+   List<SavedQuest> exportState() {
+      return quests.values().stream().map(quest -> new SavedQuest(quest.id, quest.title, quest.source,
+         quest.description, quest.status, quest.tasks.values().stream().map(task ->
+            new SavedTask(task.id, task.title, task.parentId, task.done, task.hidden)).toList())).toList();
    }
 
-   public void load(CompoundTag root) {
+   void restoreState(List<SavedQuest> state) {
       quests.clear();
-      ListTag list = root.getList("quests", Tag.TAG_COMPOUND);
-      for (int i = 0; i < list.size(); i++) {
-         CompoundTag entry = list.getCompound(i);
-         String id = entry.getString("id");
-         if (id.isBlank()) continue;
-         Quest quest = new Quest(id, entry.getString("title"), entry.getString("description"));
-         quest.source = entry.getString("source");
-         try { quest.status = Status.valueOf(entry.getString("status")); }
-         catch (IllegalArgumentException ignored) { quest.status = Status.AVAILABLE; }
-         ListTag tasks = entry.getList("tasks", Tag.TAG_COMPOUND);
-         for (int j = 0; j < tasks.size(); j++) {
-            CompoundTag item = tasks.getCompound(j);
-            String taskId = item.getString("id");
-            if (taskId.isBlank()) continue;
-            Task task = new Task(taskId, item.getString("title"), item.getString("parent"));
-            task.done = item.getBoolean("done");
-            task.hidden = item.getBoolean("hidden");
-            quest.tasks.put(taskId, task);
+      for (SavedQuest stored : state) {
+         if (stored.id().isBlank()) continue;
+         Quest quest = new Quest(stored.id(), stored.title(), stored.description());
+         quest.source = stored.source();
+         quest.status = stored.status();
+         for (SavedTask item : stored.tasks()) {
+            if (item.id().isBlank()) continue;
+            Task task = new Task(item.id(), item.title(), item.parentId());
+            task.done = item.done();
+            task.hidden = item.hidden();
+            quest.tasks.put(task.id, task);
          }
-         quests.put(id, quest);
+         quests.put(quest.id, quest);
       }
    }
+
+   record SavedQuest(String id, String title, String source, String description, Status status, List<SavedTask> tasks) {
+      SavedQuest { tasks = List.copyOf(tasks); }
+   }
+   record SavedTask(String id, String title, String parentId, boolean done, boolean hidden) { }
 
    private static final class Quest {
       private final String id;

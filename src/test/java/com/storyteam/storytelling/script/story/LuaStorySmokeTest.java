@@ -24,6 +24,7 @@ public final class LuaStorySmokeTest {
    public static void main(String[] args) throws Exception {
       LuaBlockProjectStandaloneTest.main(new String[0]);
       LuaCompilerStandaloneTest.main(new String[0]);
+      QuestJournalStandaloneTest.main(new String[0]);
       checkSafeModules();
       checkStoryPacks();
       checkSpeechSpeakers();
@@ -222,7 +223,7 @@ public final class LuaStorySmokeTest {
             "test_quest", finished, finished) != null)
          throw new AssertionError("Quest change notification repeated or had the wrong status");
       QuestJournal restoredQuests = new QuestJournal();
-      restoredQuests.load(quests.save());
+      QuestJournalNbt.load(restoredQuests, QuestJournalNbt.save(quests));
       if (restoredQuests.displayLines().size() < 3) throw new AssertionError("Quest journal did not survive NBT round trip");
       var journalEntries = restoredQuests.snapshot();
       if (journalEntries.size() != 1 || journalEntries.get(0).status() != QuestJournal.Status.COMPLETED
@@ -249,7 +250,7 @@ public final class LuaStorySmokeTest {
       nested.apply(QuestOperation.START_QUEST, "nested");
       nested.apply(QuestOperation.COMPLETE_SUBTASK, "nested", "prepare", "place");
       QuestJournal restoredNested = new QuestJournal();
-      restoredNested.load(nested.save());
+      QuestJournalNbt.load(restoredNested, QuestJournalNbt.save(nested));
       var partial = restoredNested.snapshot().get(0).tasks();
       if (partial.size() != 3 || partial.get(0).done() || !partial.get(1).child()
          || !partial.get(1).done() || partial.get(2).done()) {
@@ -275,7 +276,7 @@ public final class LuaStorySmokeTest {
          throw new AssertionError("Hidden subtask did not keep quest active");
       }
       QuestJournal hiddenReloaded = new QuestJournal();
-      hiddenReloaded.load(restoredNested.save());
+      QuestJournalNbt.load(hiddenReloaded, QuestJournalNbt.save(restoredNested));
       if (hiddenReloaded.snapshot().get(0).tasks().size() != 3
          || hiddenReloaded.snapshot().get(0).status() != QuestJournal.Status.ACTIVE) {
          throw new AssertionError("Hidden subtask was not preserved across world reload");

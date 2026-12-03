@@ -514,7 +514,7 @@ public class ScriptEnvironment {
       playerVariables.forEach((uuid, values) -> players.put(uuid.toString(), values.serializeNBT()));
       variables.put("players", players);
       variables.put("npcs", saveNpcVariables());
-      variables.put("quests", questJournal.save());
+      variables.put("quests", QuestJournalNbt.save(questJournal));
       ScriptIO.save(variables, variablesFile);
       IntIterator var3 = this.scriptInstances.keySet().iterator();
 
@@ -596,12 +596,12 @@ public class ScriptEnvironment {
          worldVariables.getFlags().clear();
          playerVariables.clear();
          npcVariables.clear();
-         questJournal.load(new CompoundTag());
+         questJournal.restoreState(List.of());
          CompoundTag variables = ScriptIO.read(new File(this.loadDir, "lua-variables.dat"));
          if (variables != null) {
             worldVariables.deserializeNBT(variables.getCompound("world"));
             loadNpcVariables(variables.getCompound("npcs"));
-            questJournal.load(variables.getCompound("quests"));
+            QuestJournalNbt.load(questJournal, variables.getCompound("quests"));
             CompoundTag players = variables.getCompound("players");
             for (String key : players.getAllKeys()) {
                try {
