@@ -30,7 +30,7 @@ public class STCutsceneData implements IAutoNBTSerializable {
          float yaw = Float.NaN;
          float pitch = Float.NaN;
          if (l.hasRotation()) {
-            yaw = ClientsideCutsceneHandler.transformYaw(l.getYaw());
+            yaw = CutscenePathMath.transformYaw(l.getYaw());
             pitch = l.getPitch();
          }
 
@@ -64,7 +64,7 @@ public class STCutsceneData implements IAutoNBTSerializable {
       float yaw = Float.NaN;
       float pitch = Float.NaN;
       if (l.hasRotation()) {
-         yaw = ClientsideCutsceneHandler.transformYaw(l.getYaw());
+         yaw = CutscenePathMath.transformYaw(l.getYaw());
          pitch = l.getPitch();
       }
 

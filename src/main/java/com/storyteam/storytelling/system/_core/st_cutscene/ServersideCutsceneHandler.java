@@ -65,7 +65,7 @@ public class ServersideCutsceneHandler {
          throw new RuntimeException("Camera was not initialized");
       } else {
          STCutsceneData copy = new STCutsceneData(data);
-         Location location = ClientsideCutsceneHandler.getCurrentCameraLocation(
+         Location location = CutscenePathMath.getCurrentCameraLocation(
             currentData.locations.get(0), spline, timeInterpolation, lookInterpolation, cutsceneTime, fullCutsceneTime, 0.0F
          );
          data.locations.add(0, location);
@@ -100,7 +100,7 @@ public class ServersideCutsceneHandler {
 
    public static void tickPlayer(ServerPlayer player) {
       if (currentData.cameraOut) {
-         Location location = ClientsideCutsceneHandler.getCurrentCameraLocation(
+         Location location = CutscenePathMath.getCurrentCameraLocation(
             currentData.locations.get(0), spline, timeInterpolation, lookInterpolation, cutsceneTime, fullCutsceneTime, 0.0F
          );
          location.teleport(player);
