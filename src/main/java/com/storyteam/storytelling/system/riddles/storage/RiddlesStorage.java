@@ -18,9 +18,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.StringTag;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
-@EventBusSubscriber
 public class RiddlesStorage {
    private static final String ROOT_DAT_FILE = "RiddlesST.dat";
    private static final String ROOT_TAG_NAME = "riddles";
