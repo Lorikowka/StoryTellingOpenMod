@@ -22,6 +22,7 @@ import net.minecraft.network.chat.Component;
 
 public final class LuaStorySmokeTest {
    public static void main(String[] args) throws Exception {
+      LuaBlockProjectStandaloneTest.main(new String[0]);
       checkSafeModules();
       checkStoryPacks();
       checkSpeechSpeakers();

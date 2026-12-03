@@ -1,9 +1,6 @@
 package com.storyteam.storytelling.client.screen;
 
-import com.storyteam.storytelling.api.itf.IStoryServer;
-import com.storyteam.storytelling.script.story.LuaStory;
 import com.storyteam.storytelling.script.story.StoryFileWriter;
-import com.storyteam.storytelling.script.story.StoryWorkspace;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,14 +9,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 
 /** Local-world Lua editor. Writes are backed up and replaced atomically when supported. */
 public final class LuaEditorScreen extends Screen {
@@ -37,7 +32,12 @@ public final class LuaEditorScreen extends Screen {
    private int page;
    private List<LineMarker> lineMarkers = List.of();
 
-   public LuaEditorScreen() { super(Component.literal("Редактор сценариев Storytelling")); }
+   private final ScriptEditorAccess access;
+
+   public LuaEditorScreen(ScriptEditorAccess access) {
+      super(Component.literal("Редактор сценариев Telling Engine"));
+      this.access = access;
+   }
 
    @Override protected void init() {
       if (minecraft == null || minecraft.getSingleplayerServer() == null) {
@@ -72,9 +72,9 @@ public final class LuaEditorScreen extends Screen {
 
    private void refreshList() {
       try {
-         Files.createDirectories(StoryWorkspace.scripts());
+         Files.createDirectories(access.scripts());
          List<Path> files;
-         try (Stream<Path> stream = Files.list(StoryWorkspace.scripts())) {
+         try (Stream<Path> stream = Files.list(access.scripts())) {
             files = stream.filter(Files::isRegularFile)
                .filter(path -> path.getFileName().toString().matches("[0-9]+\\.lua"))
                .sorted(Comparator.comparing(path -> path.getFileName().toString())).toList();
@@ -118,7 +118,7 @@ public final class LuaEditorScreen extends Screen {
    private void openFile(String name) {
       if (dirty) { status = "Сначала сохраните текущие изменения"; return; }
       try {
-         Path root = StoryWorkspace.scripts().toRealPath();
+         Path root = access.scripts().toRealPath();
          Path path = root.resolve(name);
          if (Files.isSymbolicLink(path)) throw new IOException("Ссылки вместо Lua-файла запрещены");
          String content = Files.readString(path, StandardCharsets.UTF_8);
@@ -141,8 +141,7 @@ public final class LuaEditorScreen extends Screen {
    private void validateDraft() {
       try {
          String name = checkedName();
-         LuaStory story = LuaStory.parse(editor.getValue(), name);
-         if (!name.equals(story.id() + ".lua")) throw new IllegalArgumentException("Имя файла не совпадает с story(" + story.id() + ")");
+         access.validate().accept(editor.getValue(), name);
          status = "Синтаксис верный, строк: " + editor.getValue().lines().count();
       } catch (RuntimeException error) { status = "Ошибка: " + error.getMessage(); }
    }
@@ -152,24 +151,16 @@ public final class LuaEditorScreen extends Screen {
       String name;
       try {
          name = checkedName();
-         LuaStory story = LuaStory.parse(editor.getValue(), name);
-         if (!name.equals(story.id() + ".lua")) throw new IllegalArgumentException("Имя файла не совпадает с story(" + story.id() + ")");
+         access.validate().accept(editor.getValue(), name);
       } catch (RuntimeException error) { status = "Ошибка: " + error.getMessage(); return; }
       try {
-         Path root = StoryWorkspace.scripts().toRealPath();
+         Path root = access.scripts().toRealPath();
          Path target = root.resolve(name);
          StoryFileWriter.write(target, editor.getValue(), true);
          selected = name;
          dirty = false;
          status = "Сохранён " + name + "; обновляю сценарий...";
-         MinecraftServer server = minecraft.getSingleplayerServer();
-         server.execute(() -> {
-            String result;
-            try { IStoryServer.get(server).getScriptEnv().reloadLuaStory(name); result = "Сценарий " + name + " обновлён"; }
-            catch (Exception error) { result = "Файл сохранён, перезагрузка не удалась: " + error.getMessage(); }
-            String message = result;
-            Minecraft.getInstance().execute(() -> status = message);
-         });
+         access.reload().apply(name, message -> status = message);
       } catch (IOException error) { status = "Ошибка сохранения: " + error.getMessage(); }
    }
 

@@ -1,19 +1,16 @@
 package com.storyteam.storytelling.client.screen;
 
-import com.storyteam.storytelling.api.itf.IStoryServer;
 import com.storyteam.storytelling.script.story.LuaBlockProject;
 import com.storyteam.storytelling.script.story.LuaBlockProject.Block;
 import com.storyteam.storytelling.script.story.LuaBlockProject.Kind;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 
 /** A visual story workspace. Blocks are selected and reordered directly on the canvas. */
 public final class LuaBlocksScreen extends Screen {
@@ -33,11 +30,16 @@ public final class LuaBlocksScreen extends Screen {
    private int visibleRows;
    private String status = "Добавьте блок слева и соберите последовательность в центре";
 
-   public LuaBlocksScreen() { super(Component.literal("Блоки сценария Storytelling")); }
+   private final ScriptEditorAccess access;
+
+   public LuaBlocksScreen(ScriptEditorAccess access) {
+      super(Component.literal("Блоки сценария Telling Engine"));
+      this.access = access;
+   }
 
    @Override protected void init() {
       if (minecraft == null || minecraft.getSingleplayerServer() == null) { onClose(); return; }
-      if (project == null) try { project = LuaBlockProject.open(900100); }
+      if (project == null) try { project = LuaBlockProject.open(access.workspace(), 900100); }
       catch (IOException | RuntimeException error) { status = "Ошибка проекта: " + error.getMessage(); return; }
 
       paletteWidth = Math.max(102, Math.min(148, width / 5));
@@ -147,7 +149,7 @@ public final class LuaBlocksScreen extends Screen {
    private void openId() {
       try {
          int id = Integer.parseInt(idBox.getValue());
-         project = LuaBlockProject.open(id);
+         project = LuaBlockProject.open(access.workspace(), id);
          selected = -1;
          page = 0;
          status = "Открыт проект " + id;
@@ -195,17 +197,10 @@ public final class LuaBlocksScreen extends Screen {
 
    private void save() {
       try {
-         project.save();
+         project.save(access.workspace(), access.validate());
          String name = project.id() + ".lua";
          status = "Lua и проект сохранены; обновляю сценарий...";
-         MinecraftServer server = minecraft.getSingleplayerServer();
-         server.execute(() -> {
-            String result;
-            try { IStoryServer.get(server).getScriptEnv().reloadLuaStory(name); result = "Сценарий " + name + " обновлён"; }
-            catch (Exception error) { result = "Файл сохранён, перезагрузка не удалась: " + error.getMessage(); }
-            String message = result;
-            Minecraft.getInstance().execute(() -> status = message);
-         });
+         access.reload().apply(name, message -> status = message);
       } catch (IOException | RuntimeException error) { status = "Ошибка сохранения: " + error.getMessage(); }
    }
 

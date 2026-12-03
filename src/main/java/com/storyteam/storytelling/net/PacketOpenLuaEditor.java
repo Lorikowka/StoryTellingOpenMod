@@ -1,6 +1,6 @@
 package com.storyteam.storytelling.net;
 
-import com.storyteam.storytelling.client.screen.LuaEditorScreen;
+import com.storyteam.storytelling.client.IntegratedStoryEditor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
@@ -16,7 +16,6 @@ public class PacketOpenLuaEditor implements IPacket {
 
    @OnlyIn(Dist.CLIENT)
    @Override public void clientExecute(PacketContext ctx) {
-      Minecraft client = Minecraft.getInstance();
-      if (client.getSingleplayerServer() != null) client.setScreen(new LuaEditorScreen());
+      IntegratedStoryEditor.open(Minecraft.getInstance(), false);
    }
 }

@@ -15,6 +15,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 /** A small, linear visual story. Generated Lua remains the executable source. */
 public final class LuaBlockProject {
@@ -39,9 +40,9 @@ public final class LuaBlockProject {
       return new LuaBlockProject(id);
    }
 
-   public static LuaBlockProject open(int id) throws IOException {
+   public static LuaBlockProject open(Path workspace, int id) throws IOException {
       LuaBlockProject project = create(id);
-      Path directory = StoryWorkspace.root().resolve("projects");
+      Path directory = workspace.resolve("projects");
       Files.createDirectories(directory);
       Path file = directory.toRealPath().resolve(id + ".json");
       if (!Files.exists(file)) return project;
@@ -98,9 +99,7 @@ public final class LuaBlockProject {
          }
       }
       if (blocks.isEmpty()) throw new IllegalArgumentException("Добавьте хотя бы один блок");
-      String source = lua.toString();
-      LuaStory.parse(source, id + ".lua");
-      return source;
+      return lua.toString();
    }
 
    /** Generated branches only point forward, so a project cannot loop forever. */
@@ -128,9 +127,11 @@ public final class LuaBlockProject {
          throw new IllegalArgumentException("Переход к «" + name + "» должен вести к якорю ниже по сцене");
    }
 
-   public void save() throws IOException {
+   /** Validate using the host compiler before writing either workspace file. */
+   public void save(Path workspace, BiConsumer<String, String> validate) throws IOException {
       String source = generate();
-      Path scripts = StoryWorkspace.scripts();
+      validate.accept(source, id + ".lua");
+      Path scripts = workspace.resolve("scripts");
       Files.createDirectories(scripts);
       Path script = scripts.toRealPath().resolve(id + ".lua");
       if (Files.isSymbolicLink(script)) throw new IOException("Lua-файл является ссылкой");
@@ -156,7 +157,7 @@ public final class LuaBlockProject {
          entries.add(entry);
       }
       root.add("blocks", entries);
-      Path projects = StoryWorkspace.root().resolve("projects");
+      Path projects = workspace.resolve("projects");
       Files.createDirectories(projects);
       StoryFileWriter.write(projects.toRealPath().resolve(id + ".json"), GSON.toJson(root), true);
    }
