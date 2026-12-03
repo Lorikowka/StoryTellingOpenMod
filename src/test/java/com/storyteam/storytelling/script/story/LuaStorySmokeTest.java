@@ -425,7 +425,11 @@ public final class LuaStorySmokeTest {
             }
          }
       }
-      System.out.println("Lua examples parsed: 900001, 900032, 900036, 900037, 900038, 900041, 900042, 900043, 900050, 900055-900058, 900063-900066");
+      LuaStory migrationFixture = LuaStory.parse(Files.readString(Path.of(args[17]), StandardCharsets.UTF_8), "900255.lua");
+      if (migrationFixture.id() != 900255 || !migrationFixture.hasPart("main")) {
+         throw new AssertionError("Beta stability migration fixture did not load");
+      }
+      System.out.println("Lua examples parsed: 900001, 900032, 900036, 900037, 900038, 900041, 900042, 900043, 900050, 900055-900058, 900063-900066, 900255");
    }
 
    private static void checkVariableNbtCompatibility() {
