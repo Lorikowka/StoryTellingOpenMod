@@ -10,7 +10,6 @@ import com.storyteam.storytelling.events.listeners.ScriptIO;
 import com.storyteam.storytelling.init.CommandsST;
 import com.storyteam.storytelling.logging.LoggingController;
 import com.storyteam.storytelling.script.ScriptInstance;
-import com.storyteam.storytelling.script.data.ScriptFlagStorage;
 import com.storyteam.storytelling.script.performer.Performer;
 import com.storyteam.storytelling.script.performer.ScriptPerformer;
 import com.storyteam.storytelling.script.performer.action.PerformerAction;
@@ -38,7 +37,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
@@ -68,9 +66,7 @@ public class ScriptEnvironment {
    private final Map<Integer, Path> luaStoryFiles = new HashMap<>();
    public final QuestJournal questJournal = new QuestJournal();
    private final List<Message> chatHistory = new ArrayList<>();
-   private final ScriptFlagStorage worldVariables = new ScriptFlagStorage();
-   private final Map<UUID, ScriptFlagStorage> playerVariables = new HashMap<>();
-   private final Map<String, ScriptFlagStorage> npcVariables = new HashMap<>();
+   private final LuaVariableStore luaVariables = new LuaVariableStore();
    private final Set<Integer> incompatibleLuaSaves = new HashSet<>();
 
    public boolean hasIncompatibleLuaSave(int id) {
@@ -78,59 +74,26 @@ public class ScriptEnvironment {
    }
 
    public void setVariable(String scope, String name, String value, ServerPlayer player) {
-      if (scope.equals("world")) worldVariables.set(name, value);
-      else if (scope.equals("player") && player != null) {
-         playerVariables.computeIfAbsent(player.getUUID(), ignored -> new ScriptFlagStorage()).set(name, value);
-      } else if (scope.matches("npc:lua_[1-9][0-9]*_[a-z][a-z0-9_]*")) {
-         npcVariables.computeIfAbsent(scope.substring(4), ignored -> new ScriptFlagStorage()).set(name, value);
-      } else throw new IllegalArgumentException("Invalid variable scope or missing player: " + scope);
+      luaVariables.set(scope, name, value, player == null ? null : player.getUUID());
    }
 
    public String getVariable(String scope, String name, ServerPlayer player) {
-      if (scope.equals("world")) return worldVariables.get(name);
-      if (scope.equals("player") && player != null) {
-         ScriptFlagStorage values = playerVariables.get(player.getUUID());
-         return values == null ? null : values.get(name);
-      }
-      if (scope.matches("npc:lua_[1-9][0-9]*_[a-z][a-z0-9_]*")) {
-         ScriptFlagStorage values = npcVariables.get(scope.substring(4));
-         return values == null ? null : values.get(name);
-      }
-      return null;
+      return luaVariables.get(scope, name, player == null ? null : player.getUUID());
    }
 
    /** Move saved NPC variables when a Lua author renames an instance key. Existing target values win. */
    public boolean migrateNpcVariables(int storyId, String oldKey, String newKey) {
-      if (storyId <= 0 || oldKey == null || newKey == null
-         || !oldKey.matches("[a-z][a-z0-9_]*") || !newKey.matches("[a-z][a-z0-9_]*")
-         || oldKey.equals(newKey)) {
-         throw new IllegalArgumentException("Invalid NPC state migration keys");
-      }
-      String oldId = "lua_" + storyId + "_" + oldKey;
-      String newId = "lua_" + storyId + "_" + newKey;
-      ScriptFlagStorage oldValues = npcVariables.get(oldId);
-      if (oldValues == null) return false;
-      ScriptFlagStorage newValues = npcVariables.computeIfAbsent(newId, ignored -> new ScriptFlagStorage());
-      oldValues.getFlags().forEach((name, value) -> newValues.getFlags().putIfAbsent(name, value));
-      npcVariables.remove(oldId);
-      return true;
+      return luaVariables.migrateNpc(storyId, oldKey, newKey);
    }
 
-   CompoundTag saveNpcVariables() {
-      CompoundTag saved = new CompoundTag();
-      npcVariables.forEach((id, values) -> saved.put(id, values.serializeNBT()));
-      return saved;
+   CompoundTag saveVariables() {
+      return LuaVariablesNbt.save(luaVariables);
    }
 
-   void loadNpcVariables(CompoundTag saved) {
-      npcVariables.clear();
-      for (String id : saved.getAllKeys()) {
-         if (!id.matches("lua_[1-9][0-9]*_[a-z][a-z0-9_]*") || !saved.contains(id, Tag.TAG_COMPOUND)) continue;
-         ScriptFlagStorage values = new ScriptFlagStorage();
-         values.deserializeNBT(saved.getCompound(id));
-         npcVariables.put(id, values);
-      }
+   void restoreVariables(CompoundTag saved) {
+      LuaVariablesNbt.load(luaVariables, saved, id -> Storytelling.LOG.warn("Ignoring invalid player variable owner {}", id));
    }
+
    public boolean hasInit;
    File loadDir;
 
@@ -508,12 +471,7 @@ public class ScriptEnvironment {
       File variablesFile = new File(dir, "lua-variables.dat");
       all.remove(variablesFile);
       all.remove(new File(dir, "lua-variables.dat.old"));
-      CompoundTag variables = new CompoundTag();
-      variables.put("world", worldVariables.serializeNBT());
-      CompoundTag players = new CompoundTag();
-      playerVariables.forEach((uuid, values) -> players.put(uuid.toString(), values.serializeNBT()));
-      variables.put("players", players);
-      variables.put("npcs", saveNpcVariables());
+      CompoundTag variables = saveVariables();
       variables.put("quests", QuestJournalNbt.save(questJournal));
       ScriptIO.save(variables, variablesFile);
       IntIterator var3 = this.scriptInstances.keySet().iterator();
@@ -593,26 +551,12 @@ public class ScriptEnvironment {
 
    private void processLoadHook() {
       if (this.loadDir != null) {
-         worldVariables.getFlags().clear();
-         playerVariables.clear();
-         npcVariables.clear();
          questJournal.restoreState(List.of());
          CompoundTag variables = ScriptIO.read(new File(this.loadDir, "lua-variables.dat"));
          if (variables != null) {
-            worldVariables.deserializeNBT(variables.getCompound("world"));
-            loadNpcVariables(variables.getCompound("npcs"));
+            restoreVariables(variables);
             QuestJournalNbt.load(questJournal, variables.getCompound("quests"));
-            CompoundTag players = variables.getCompound("players");
-            for (String key : players.getAllKeys()) {
-               try {
-                  ScriptFlagStorage values = new ScriptFlagStorage();
-                  values.deserializeNBT(players.getCompound(key));
-                  playerVariables.put(UUID.fromString(key), values);
-               } catch (IllegalArgumentException ignored) {
-                  Storytelling.LOG.warn("Ignoring invalid player variable owner {}", key);
-               }
-            }
-         }
+         } else luaVariables.clear();
          this.scriptInstances.clear();
          this.incompatibleLuaSaves.clear();
          IntIterator var1 = this.constructors.keySet().iterator();

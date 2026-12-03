@@ -27,6 +27,8 @@ public final class LuaStorySmokeTest {
       QuestJournalStandaloneTest.main(new String[0]);
       LuaCheckpointStandaloneTest.main(new String[0]);
       LuaParallelBranchesStandaloneTest.main(new String[0]);
+      LuaVariableStoreStandaloneTest.main(new String[0]);
+      checkVariableNbtCompatibility();
       checkSafeModules();
       checkStoryPacks();
       checkSpeechSpeakers();
@@ -425,6 +427,38 @@ public final class LuaStorySmokeTest {
       System.out.println("Lua examples parsed: 900001, 900032, 900036, 900037, 900038, 900041, 900042, 900043, 900050, 900055-900058, 900063-900066");
    }
 
+   private static void checkVariableNbtCompatibility() {
+      var player = java.util.UUID.fromString("00000000-0000-0000-0000-000000000001");
+      CompoundTag input = new CompoundTag();
+      CompoundTag world = new CompoundTag();
+      world.putString("a", "world");
+      world.putInt("ignore", 1);
+      input.put("world", world);
+      CompoundTag players = new CompoundTag();
+      CompoundTag playerFlags = new CompoundTag();
+      playerFlags.putString("a", "player");
+      players.put(player.toString(), playerFlags);
+      players.put("not-a-uuid", playerFlags);
+      input.put("players", players);
+      CompoundTag npcs = new CompoundTag();
+      CompoundTag npcFlags = new CompoundTag();
+      npcFlags.putString("a", "npc");
+      npcs.put("lua_12_guide", npcFlags);
+      npcs.put("invalid", npcFlags);
+      input.put("npcs", npcs);
+      var diagnostics = new java.util.ArrayList<String>();
+      var store = new LuaVariableStore();
+      LuaVariablesNbt.load(store, input, diagnostics::add);
+      if (!java.util.List.of("not-a-uuid").equals(diagnostics)) {
+         throw new AssertionError("Malformed player key must be reported and skipped");
+      }
+      CompoundTag output = LuaVariablesNbt.save(store);
+      world.remove("ignore");
+      players.remove("not-a-uuid");
+      npcs.remove("invalid");
+      if (!input.equals(output)) throw new AssertionError("Existing NBT layout changed");
+   }
+
    private static void checkParallelWaitSave() throws Exception {
       ScriptEnvironment environment = new ScriptEnvironment(null);
       environment.luaStories.put(900063, LuaStory.parse("""
@@ -637,7 +671,7 @@ public final class LuaStorySmokeTest {
       original.setVariable("npc:lua_900053_guide_a", "trust", "5", null);
       original.setVariable("npc:lua_900053_guide_b", "trust", "2", null);
       ScriptEnvironment restored = new ScriptEnvironment(null);
-      restored.loadNpcVariables(original.saveNpcVariables());
+      restored.restoreVariables(original.saveVariables());
       if (!"5".equals(restored.getVariable("npc:lua_900053_guide_a", "trust", null))
          || !"2".equals(restored.getVariable("npc:lua_900053_guide_b", "trust", null))) {
          throw new AssertionError("NPC variables were lost or shared across instances after NBT reload");
@@ -651,7 +685,7 @@ public final class LuaStorySmokeTest {
          throw new AssertionError("NPC state migration was not idempotent");
       }
       ScriptEnvironment migratedReload = new ScriptEnvironment(null);
-      migratedReload.loadNpcVariables(migration.saveNpcVariables());
+      migratedReload.restoreVariables(migration.saveVariables());
       if (migratedReload.getVariable("npc:lua_900056_old_guide", "met", null) != null
          || !"yes".equals(migratedReload.getVariable("npc:lua_900056_new_guide", "met", null))
          || !"9".equals(migratedReload.getVariable("npc:lua_900056_new_guide", "trust", null))) {
