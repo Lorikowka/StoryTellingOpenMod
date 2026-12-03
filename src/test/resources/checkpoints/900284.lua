@@ -1,0 +1,6 @@
+story(900284)
+part("main")
+camera_shot(12.5, -42, 12.5, 0, 90, 1200)
+anchor("after_shot")
+var_set("camera_contract_after", true, "world")
+wait_f8()

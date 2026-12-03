@@ -56,7 +56,9 @@ public final class CameraShotAction extends ScriptPerformerAction implements Act
 
    @Override public boolean isDone() { return done; }
    @Override public void reset() { release(); elapsed = 0; started = false; done = false; }
-   @Override public void onScriptStop() { release(); }
+   // Forward jumps stop the active action without resetting the skipped steps.
+   @Override public void stop() { release(); }
+   @Override public void onScriptStop() { stop(); }
 
    @Override public CompoundTag saveActionState() {
       CompoundTag state = new CompoundTag();

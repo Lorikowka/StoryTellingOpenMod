@@ -571,3 +571,10 @@ tasks.register('verifyChatWaitCheckpoint', JavaExec) {
     mainClass = 'com.storyteam.storytelling.script.performer.action.ChatWaitCheckpointTest'
 }
 tasks.named('check') { dependsOn tasks.named('verifyChatWaitCheckpoint') }
+
+tasks.register('verifyCameraShotCheckpoint', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.storyteam.storytelling.script.story.camera.CameraShotCheckpointTest'
+}
+tasks.named('check') { dependsOn tasks.named('verifyCameraShotCheckpoint') }
