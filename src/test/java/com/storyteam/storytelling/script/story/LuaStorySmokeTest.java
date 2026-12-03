@@ -25,6 +25,7 @@ public final class LuaStorySmokeTest {
       LuaBlockProjectStandaloneTest.main(new String[0]);
       LuaCompilerStandaloneTest.main(new String[0]);
       QuestJournalStandaloneTest.main(new String[0]);
+      LuaCheckpointStandaloneTest.main(new String[0]);
       checkSafeModules();
       checkStoryPacks();
       checkSpeechSpeakers();

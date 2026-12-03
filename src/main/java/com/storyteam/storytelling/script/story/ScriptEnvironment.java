@@ -623,16 +623,20 @@ public class ScriptEnvironment {
             if (fl.isDirectory()) {
                CompoundTag read = ScriptIO.read(new File(fl, "+.dat"));
                if (read != null) {
-                  if (this.luaStories.containsKey(id) && !read.getCompound("mainFlow").contains("actionIndex")) {
-                     Storytelling.LOG.warn("Discarding legacy Lua script {} without saved action index to prevent replay", id);
-                     continue;
-                  }
                   LuaStory luaStory = this.luaStories.get(id);
-                  if (luaStory != null && read.contains("luaDefinitionHash")
-                     && !read.getString("luaDefinitionHash").equals(luaStory.fingerprint())) {
-                     Storytelling.LOG.error("Lua script {} changed since this world was saved; refusing to resume at an incompatible action. Restore the previous Lua file or reset this script.", id);
-                     this.incompatibleLuaSaves.add(id);
-                     continue;
+                  if (luaStory != null) {
+                     var resume = LuaCheckpoint.resume(luaStory.fingerprint(),
+                        read.getCompound("mainFlow").contains("actionIndex"),
+                        read.contains("luaDefinitionHash") ? read.getString("luaDefinitionHash") : null);
+                     if (resume == LuaCheckpoint.Resume.MISSING_ACTION_INDEX) {
+                        Storytelling.LOG.warn("Discarding legacy Lua script {} without saved action index to prevent replay", id);
+                        continue;
+                     }
+                     if (resume == LuaCheckpoint.Resume.CHANGED_DEFINITION) {
+                        Storytelling.LOG.error("Lua script {} changed since this world was saved; refusing to resume at an incompatible action. Restore the previous Lua file or reset this script.", id);
+                        this.incompatibleLuaSaves.add(id);
+                        continue;
+                     }
                   }
                   ScriptInstance i = this.createInstance(id);
                   i.onInstanceCreated();
