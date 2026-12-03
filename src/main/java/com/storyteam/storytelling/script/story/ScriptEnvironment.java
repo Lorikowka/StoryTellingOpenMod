@@ -108,6 +108,10 @@ public class ScriptEnvironment {
       return List.copyOf(this.chatHistory);
    }
 
+   public List<Message> getRecentChatHistory(int limit) {
+      return List.copyOf(this.chatHistory.subList(Math.max(0, this.chatHistory.size() - limit), this.chatHistory.size()));
+   }
+
    public CompoundTag serializeChatHistory() {
       CompoundTag root = new CompoundTag();
       ListTag messages = new ListTag();

@@ -1,11 +1,12 @@
 package com.storyteam.storytelling.client.screen;
 
 import com.storyteam.storytelling.St;
-import com.storyteam.storytelling.api.itf.IStoryServer;
+import com.storyteam.storytelling.net.PacketStoryHistoryRequest;
 import com.storyteam.storytelling.client.content.overlays.Message;
 import com.storyteam.storytelling.script.story.npc.NpcPortraits;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
+import org.zeith.hammerlib.net.Network;
 
 public final class ChatLogScreen extends Screen {
    private static final ResourceLocation PANEL = St.tx("gui/engine/chat_history/panel");
@@ -27,6 +29,9 @@ public final class ChatLogScreen extends Screen {
    private List<Message> messages = List.of();
    private List<Row> rows = List.of();
    private StoryScreenTheme theme;
+   private UUID request;
+   private int requestTicks;
+   private boolean received;
    private int totalHeight;
    private int scrollFromBottom;
 
@@ -39,9 +44,29 @@ public final class ChatLogScreen extends Screen {
    @Override protected void init() {
       if (theme == null) {
          theme = new StoryScreenTheme(minecraft, StoryScreenTheme.ScreenKind.HISTORY);
-         IStoryServer server = IStoryServer.get(minecraft.getSingleplayerServer());
-         if (server != null) messages = server.getScriptEnv().getChatHistory();
+         request = UUID.randomUUID();
+         requestTicks = 0;
+         received = false;
+         messages = List.of();
+         if (minecraft.getConnection() != null) Network.sendToServer(new PacketStoryHistoryRequest(request));
       }
+      measureRows();
+   }
+
+   public void receive(UUID id, List<Message> history) {
+      if (!id.equals(request)) return;
+      received = true;
+      messages = history;
+      measureRows();
+   }
+
+   @Override public void tick() {
+      if (!received && ++requestTicks == 22 && minecraft.getConnection() != null) {
+         Network.sendToServer(new PacketStoryHistoryRequest(request));
+      }
+   }
+
+   private void measureRows() {
       int textWidth = Math.max(1, panelWidth() - 24 - rowTextInset() - 5);
       List<Row> measured = new ArrayList<>(messages.size());
       totalHeight = 0;
@@ -90,7 +115,8 @@ public final class ChatLogScreen extends Screen {
       graphics.drawCenteredString(font, fitLabel(Component.translatable("tellingengine.chat_history.footer")), width / 2, bottom - 13, StoryGuiPalette.or(theme.palette.muted(), MUTED));
 
       if (rows.isEmpty()) {
-         graphics.drawCenteredString(font, fitLabel(Component.translatable("tellingengine.chat_history.empty")),
+         String state = received ? "empty" : requestTicks < 100 ? "loading" : "unavailable";
+         graphics.drawCenteredString(font, fitLabel(Component.translatable("tellingengine.chat_history." + state)),
             width / 2, (top + end) / 2 - 4, StoryGuiPalette.or(theme.palette.text(), TEXT));
          return;
       }
@@ -179,5 +205,5 @@ public final class ChatLogScreen extends Screen {
       super.removed();
    }
 
-   @Override public boolean isPauseScreen() { return true; }
+   @Override public boolean isPauseScreen() { return received || requestTicks >= 100; }
 }

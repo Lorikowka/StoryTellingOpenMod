@@ -61,3 +61,11 @@ JSON целиком заменяется встроенной палитрой. 
 прокрутите вопрос до `PROMPT END`, а список до шестого ответа. Выбор шестого
 варианта оставляет в мире переменную `responsive_choice = 6`. Повторите на
 масштабах GUI 1 и 2 в небольшом окне.
+
+### Story chat on a server
+
+The history key (Y by default) opens the world's shared story archive in single-player
+and on dedicated Forge. Reopen it to see new lines. The screen requests a snapshot
+from the current server: up to 256 recent lines within the transfer limit. This
+does not delete older lines from the world save or include ordinary Minecraft chat.
+Use the same TellingEngine build on both sides.
