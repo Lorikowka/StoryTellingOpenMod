@@ -535,3 +535,10 @@ if (providers.gradleProperty('engineOnly').isPresent()) {
         }
     }
 }
+
+tasks.register('verifyStoryGuiPalette', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.storyteam.storytelling.client.screen.StoryGuiPaletteSmokeTest'
+}
+tasks.named('check') { dependsOn tasks.named('verifyStoryGuiPalette') }

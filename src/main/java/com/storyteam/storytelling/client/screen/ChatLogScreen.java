@@ -15,6 +15,9 @@ import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
 public final class ChatLogScreen extends Screen {
+   private static final ResourceLocation PANEL = St.tx("gui/engine/chat_history/panel");
+   private static final ResourceLocation ENTRY = St.tx("gui/engine/chat_history/entry");
+   private static final ResourceLocation AVATAR = St.tx("gui/engine/chat_history/avatar");
    private static final int ICON = 22;
    private static final int GAP = 5;
    private static final int NAME = 0xC6D9E7;
@@ -23,7 +26,7 @@ public final class ChatLogScreen extends Screen {
    private static final int ACCENT = 0xFFBD935E;
    private List<Message> messages = List.of();
    private List<Row> rows = List.of();
-   private StoryChatTextures textures;
+   private StoryScreenTheme theme;
    private int totalHeight;
    private int scrollFromBottom;
 
@@ -34,8 +37,8 @@ public final class ChatLogScreen extends Screen {
    }
 
    @Override protected void init() {
-      if (textures == null) {
-         textures = new StoryChatTextures(minecraft);
+      if (theme == null) {
+         theme = new StoryScreenTheme(minecraft, StoryScreenTheme.ScreenKind.HISTORY);
          IStoryServer server = IStoryServer.get(minecraft.getSingleplayerServer());
          if (server != null) messages = server.getScriptEnv().getChatHistory();
       }
@@ -72,18 +75,18 @@ public final class ChatLogScreen extends Screen {
       int top = y + 34;
       int end = top + viewHeight();
 
-      textures.draw(graphics, StoryChatTextures.Part.PANEL, x, y, panelWidth(), panelHeight());
+      drawSprite(graphics, StoryScreenTheme.Part.PANEL, PANEL, x, y, panelWidth(), panelHeight(), 64, 64);
       graphics.renderOutline(x, y, panelWidth(), panelHeight(), 0xFF455A70);
-      graphics.fill(x + 1, y + 1, right - 1, y + 3, ACCENT);
-      graphics.drawString(font, title, x + 12, y + 11, 0xF5E3C5);
-      graphics.drawString(font, Component.translatable("tellingengine.chat_history.subtitle"), x + 12, y + 22, MUTED, false);
+      graphics.fill(x + 1, y + 1, right - 1, y + 3, StoryGuiPalette.or(theme.palette.accent(), ACCENT));
+      graphics.drawString(font, title, x + 12, y + 11, StoryGuiPalette.or(theme.palette.title(), 0xF5E3C5));
+      graphics.drawString(font, Component.translatable("tellingengine.chat_history.subtitle"), x + 12, y + 22, StoryGuiPalette.or(theme.palette.muted(), MUTED), false);
       graphics.fill(x + 9, top - 2, right - 9, top - 1, 0xFF384A60);
       graphics.fill(x + 9, end + 4, right - 9, end + 5, 0xFF384A60);
-      graphics.drawCenteredString(font, Component.translatable("tellingengine.chat_history.footer"), width / 2, bottom - 13, MUTED);
+      graphics.drawCenteredString(font, Component.translatable("tellingengine.chat_history.footer"), width / 2, bottom - 13, StoryGuiPalette.or(theme.palette.muted(), MUTED));
 
       if (rows.isEmpty()) {
          graphics.drawCenteredString(font, Component.translatable("tellingengine.chat_history.empty"),
-            width / 2, (top + end) / 2 - 4, TEXT);
+            width / 2, (top + end) / 2 - 4, StoryGuiPalette.or(theme.palette.text(), TEXT));
          return;
       }
 
@@ -105,17 +108,17 @@ public final class ChatLogScreen extends Screen {
          int thumb = Math.max(6, viewHeight() * viewHeight() / totalHeight);
          int thumbY = top + (viewHeight() - thumb) * (maximum - scrollFromBottom) / maximum;
          graphics.fill(trackX, top, trackX + 2, end, 0xFF324055);
-         graphics.fill(trackX, thumbY, trackX + 2, thumbY + thumb, ACCENT);
+         graphics.fill(trackX, thumbY, trackX + 2, thumbY + thumb, StoryGuiPalette.or(theme.palette.accent(), ACCENT));
       }
    }
 
    private void drawRow(GuiGraphics graphics, Row row, int x, int y, int width) {
-      textures.draw(graphics, StoryChatTextures.Part.ENTRY, x, y, width, row.height());
+      drawSprite(graphics, StoryScreenTheme.Part.ENTRY, ENTRY, x, y, width, row.height(), 48, 32);
       graphics.fill(x, y, x + 1, y + row.height(), 0xFF596F86);
       Message message = row.message();
       int iconX = x + 6;
       int iconY = y + 6;
-      textures.draw(graphics, StoryChatTextures.Part.AVATAR, iconX, iconY, ICON, ICON);
+      drawSprite(graphics, StoryScreenTheme.Part.AVATAR, AVATAR, iconX, iconY, ICON, ICON, 24, 24);
       if (!NpcPortraits.draw(graphics, message.speaker(), iconX + 1, iconY + 1, ICON - 2, 1F)) {
          String icon = message.speaker();
          if (icon.matches("[a-z0-9_./-]+") && !icon.contains("..")) {
@@ -133,8 +136,16 @@ public final class ChatLogScreen extends Screen {
       }
       textY += 3;
       for (FormattedCharSequence line : row.body()) {
-         graphics.drawString(font, line, textX, textY, TEXT, false);
+         graphics.drawString(font, line, textX, textY, StoryGuiPalette.or(theme.palette.text(), TEXT), false);
          textY += font.lineHeight;
+      }
+   }
+
+   private void drawSprite(GuiGraphics graphics, StoryScreenTheme.Part part, ResourceLocation fallback,
+                           int x, int y, int width, int height, int texWidth, int texHeight) {
+      if (!theme.drawOverride(graphics, part, x, y, width, height)) {
+         EngineGuiTextures.blit(graphics, fallback, x, y,
+            width, height, texWidth, texHeight);
       }
    }
 
@@ -156,8 +167,8 @@ public final class ChatLogScreen extends Screen {
    }
 
    @Override public void removed() {
-      if (textures != null) textures.close();
-      textures = null;
+      if (theme != null) theme.close();
+      theme = null;
       super.removed();
    }
 
