@@ -27,7 +27,6 @@ import com.storyteam.storytelling.script.story.LuaStoryCompiler.PositionSpec;
 import com.storyteam.storytelling.util.ScriptUtils;
 import com.storyteam.storytelling.util.world.Location;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -630,22 +629,20 @@ public final class LuaStory {
       Files.createDirectories(directory);
    }
 
+   static LuaStorySources sources() {
+      return new LuaStorySources(id -> ResourceLocation.tryParse(id) != null, Storytelling.MODID + ":script_npc");
+   }
+
+   static LuaStory fromSource(LuaStorySources.Entry entry) {
+      return new LuaStory(entry.definition());
+   }
+
    public static LuaStory load(Path file) {
-      try {
-         return parse(Files.readString(file, StandardCharsets.UTF_8), file.toString(), file.getParent());
-      } catch (IOException e) {
-         throw new IllegalStateException("Cannot read Lua story " + file, e);
-      }
+      return fromSource(sources().read(file));
    }
 
    public static LuaStory parse(String source, String label) {
-      return parse(source, label, null);
-   }
-
-   private static LuaStory parse(String source, String label, Path moduleRoot) {
-      var compiled = LuaStoryCompiler.compile(source, label, moduleRoot,
-         id -> ResourceLocation.tryParse(id) != null, Storytelling.MODID + ":script_npc");
-      return new LuaStory(compiled);
+      return new LuaStory(sources().compile(source, label, null));
    }
 
    private static Location teleportLocation(String[] values) {

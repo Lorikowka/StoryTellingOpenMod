@@ -28,6 +28,7 @@ public final class LuaStorySmokeTest {
       LuaCheckpointStandaloneTest.main(new String[0]);
       LuaParallelBranchesStandaloneTest.main(new String[0]);
       LuaVariableStoreStandaloneTest.main(new String[0]);
+      LuaStorySourcesStandaloneTest.main(new String[0]);
       checkVariableNbtCompatibility();
       checkSafeModules();
       checkStoryPacks();

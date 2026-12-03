@@ -339,15 +339,16 @@ public class ScriptEnvironment {
       }
       if (Files.isDirectory(storyDirectory)) {
          try {
-            StoryPackCatalog.Scan catalog = StoryPackCatalog.scan(storyDirectory);
+            LuaStorySources sources = LuaStory.sources();
+            StoryPackCatalog.Scan catalog = sources.scan(storyDirectory);
             catalog.issues().forEach(issue -> Storytelling.LOG.error("Cannot load story pack {}: {}", issue.file(), issue.message()));
             for (Path file : catalog.files()) {
                try {
-                  LuaStory story = LuaStory.load(LuaStoryPaths.checkedStoryFile(file.getParent(), file));
-                  String expectedName = story.id() + ".lua";
-                  if (!file.getFileName().toString().equals(expectedName)) {
-                     throw new IllegalArgumentException("Lua story filename must be " + expectedName);
+                  LuaStorySources.Entry entry = sources.readDiscovered(file);
+                  if (!entry.matchesName(file)) {
+                     throw new IllegalArgumentException("Lua story filename must be " + entry.expectedName());
                   }
+                  LuaStory story = LuaStory.fromSource(entry);
                   if (this.constructors.containsKey(story.id())) {
                      Storytelling.LOG.warn("Lua story {} conflicts with an already registered script ID {}; keeping the first script", file, story.id());
                      continue;
@@ -356,7 +357,7 @@ public class ScriptEnvironment {
                      story.refreshNpcEntities(this.server.getEntityRepository());
                   }
                   this.luaStories.put(story.id(), story);
-                  this.luaStoryFiles.put(story.id(), file.toRealPath());
+                  this.luaStoryFiles.put(story.id(), entry.path());
                   this.constructors.put(story.id(), LuaScriptInstance.class.getConstructor(ScriptEnvironment.class, int.class));
                } catch (Exception e) {
                   Storytelling.LOG.error("Cannot register Lua story {}", file, e);
@@ -370,15 +371,14 @@ public class ScriptEnvironment {
 
    /** Replace one definition only after parsing and validating the complete file. */
    public int reloadLuaStory(String fileName) throws IOException, NoSuchMethodException {
-      if (fileName == null) throw new IllegalArgumentException("Укажите имя сценария");
       Path directory = LuaStory.storyDirectory().toAbsolutePath().normalize();
-      Path file = StoryPackCatalog.resolveStoryFile(directory, fileName);
-      String simpleName = file.getFileName().toString();
-      int id = Integer.parseInt(simpleName.substring(0, simpleName.length() - 4));
-      LuaStory story = LuaStory.load(file);
-      if (story.id() != id) {
-         throw new IllegalArgumentException("ID story(" + story.id() + ") не совпадает с именем " + fileName);
+      LuaStorySources.Entry entry = LuaStory.sources().resolve(directory, fileName);
+      Path file = entry.path();
+      if (!entry.matchesName(file)) {
+         throw new IllegalArgumentException("ID story(" + entry.id() + ") не совпадает с именем " + fileName);
       }
+      int id = entry.id();
+      LuaStory story = LuaStory.fromSource(entry);
       if (constructors.containsKey(id) && !luaStories.containsKey(id)) {
          throw new IllegalArgumentException("ID " + id + " уже занят встроенным Java-сценарием");
       }

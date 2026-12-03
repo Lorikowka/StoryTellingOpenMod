@@ -18,16 +18,16 @@ public final class LuaStoryValidator {
       List<Issue> issues = new ArrayList<>();
       Map<Integer, Path> ids = new HashMap<>();
       int checked = 0;
-      StoryPackCatalog.Scan catalog = StoryPackCatalog.scan(directory);
+      LuaStorySources sources = LuaStory.sources();
+      StoryPackCatalog.Scan catalog = sources.scan(directory);
       catalog.issues().forEach(issue -> issues.add(new Issue(issue.file(), issue.message())));
       for (Path file : catalog.files()) {
          checked++;
          try {
-            LuaStory story = LuaStory.load(LuaStoryPaths.checkedStoryFile(file.getParent(), file));
+            LuaStorySources.Entry story = sources.readDiscovered(file);
             String name = file.getFileName().toString();
-            String expected = story.id() + ".lua";
-            if (!name.equals(expected)) {
-               issues.add(new Issue(name, "story(" + story.id() + ") requires filename " + expected));
+            if (!story.matchesName(file)) {
+               issues.add(new Issue(name, "story(" + story.id() + ") requires filename " + story.expectedName()));
             }
             if (javaScriptIds.contains(story.id())) {
                issues.add(new Issue(name, "ID " + story.id() + " is already used by a Java script"));
