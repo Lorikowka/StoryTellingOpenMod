@@ -1,18 +1,14 @@
 package com.storyteam.storytelling.util;
 
-import com.storyteam.storytelling.Storytelling;
-import com.storyteam.storytelling.system._core.cloud.CloudIO;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CompletionException;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 import net.minecraftforge.event.TickEvent.Phase;
 import net.minecraftforge.event.TickEvent.ServerTickEvent;
-import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -34,15 +30,6 @@ public class ServerScheduler {
          }
 
          allTasks.removeIf(task -> task == null || task.tick());
-      }
-   }
-
-   @SubscribeEvent
-   public static void refresh(ServerStartingEvent e) {
-      try {
-         CloudIO.createReload().join();
-      } catch (CompletionException var2) {
-         Storytelling.LOG.fatal("Failed to connect to cloud!", var2);
       }
    }
 

@@ -2,7 +2,6 @@ package com.storyteam.storytelling;
 
 import com.storyteam.storytelling.client.Animations;
 import com.storyteam.storytelling.compat.base.BaseCompatST;
-import com.storyteam.storytelling.content.items.ItemEntityOnHand;
 import com.storyteam.storytelling.init.ScriptTools;
 import com.storyteam.storytelling.init.ext.ExternalBlocks;
 import com.storyteam.storytelling.proxy.STClientProxy;
@@ -10,7 +9,6 @@ import com.storyteam.storytelling.proxy.STCommonProxy;
 import com.storyteam.storytelling.script.story.LuaStory;
 import com.storyteam.storytelling.script.story.StoryWorkspace;
 import com.storyteam.storytelling.script.story.npc.ScriptNpcs;
-import com.storyteam.storytelling.system._sysofsys.SystemOfSystems;
 import com.storyteam.storytelling.system.octospizdel.client.animation.TweenSystem;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -58,8 +56,7 @@ public class Storytelling {
       ScriptNpcs.TYPES.register(bus);
       ScriptTools.register(bus);
       bus.addListener(this::loadComplete);
-      if (!EngineProfile.engineOnly()) ItemEntityOnHand.setup();
-      SystemOfSystems.construct(BUS, bus);
+      if (!EngineProfile.engineOnly()) LegacyStartup.register(BUS, bus);
 
       for (BaseCompatST c : COMPATS.getActive()) {
          c.construct(bus, BUS);

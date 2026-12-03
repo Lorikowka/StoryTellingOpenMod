@@ -420,6 +420,10 @@ if (providers.gradleProperty('engineOnly').isPresent()) {
     )
     tasks.named('processResources', ProcessResources).configure {
         inputs.property('engineOnlyResources', engineFiles.sort())
+        // Old cloud dependencies are not shipped; neither provider declarations nor the
+        // old-map fluids/quest auto-name transformer belong in the engine-only profile.
+        exclude 'META-INF/services/io.grpc.*', 'META-INF/services/java.security.Provider',
+                'META-INF/coremods.json', 'META-INF/coremods/auto_names.js'
         exclude { entry ->
             def path = entry.relativePath.pathString
             def sourcePath = path.replaceFirst('^(assets|data)/' + mod_id + '/', '$1/storytelling/')
