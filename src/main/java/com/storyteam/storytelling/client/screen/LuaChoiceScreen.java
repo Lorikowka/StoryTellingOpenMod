@@ -6,6 +6,7 @@ import com.storyteam.storytelling.net.PacketLuaChoiceSelection;
 import com.storyteam.storytelling.util.RenderTools;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -22,21 +23,27 @@ public final class LuaChoiceScreen extends Screen {
    private static final int TEXT_COLOR = 0x42C7FF;
    private final int scriptId;
    private final int actionIndex;
+   private final UUID token;
    private final String[] labels;
    private final List<ChoiceButton> buttons = new ArrayList<>();
    private int contentHeight;
    private int scroll;
    private boolean textured;
 
-   public LuaChoiceScreen(int scriptId, int actionIndex, String prompt, String[] labels) {
+   public LuaChoiceScreen(int scriptId, int actionIndex, UUID token, String prompt, String[] labels) {
       super(Component.literal(prompt));
       this.scriptId = scriptId;
       this.actionIndex = actionIndex;
+      this.token = token;
       this.labels = labels;
    }
 
    public boolean matches(int scriptId, int actionIndex) {
       return this.scriptId == scriptId && this.actionIndex == actionIndex;
+   }
+
+   boolean matches(int scriptId, int actionIndex, UUID token) {
+      return matches(scriptId, actionIndex) && this.token.equals(token);
    }
 
    private static ResourceLocation dialogTexture(String name) {
@@ -53,7 +60,7 @@ public final class LuaChoiceScreen extends Screen {
          if (labels[i] == null) continue;
          int number = i + 1;
          ChoiceButton button = new ChoiceButton(8, y, Component.literal(number + ". " + labels[i]), textured, b -> {
-            Network.sendToServer(new PacketLuaChoiceSelection(scriptId, actionIndex, number));
+            Network.sendToServer(new PacketLuaChoiceSelection(scriptId, actionIndex, token, number));
             onClose();
          });
          buttons.add(addRenderableWidget(button));

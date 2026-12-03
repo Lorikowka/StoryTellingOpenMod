@@ -2,6 +2,7 @@ package com.storyteam.storytelling.client.screen;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -15,14 +16,22 @@ public final class LuaChoiceScreens {
    private record Key(int scriptId, int actionIndex) { }
    private static final Map<Key, LuaChoiceScreen> PENDING = new LinkedHashMap<>();
 
-   public static void receive(int scriptId, int actionIndex, String prompt, String[] labels) {
+   public static void receive(int scriptId, int actionIndex, UUID token, String prompt, String[] labels) {
       Minecraft client = Minecraft.getInstance();
       Key key = new Key(scriptId, actionIndex);
       if (labels.length == 0) {
-         PENDING.remove(key);
-         if (client.screen instanceof LuaChoiceScreen screen && screen.matches(scriptId, actionIndex)) client.setScreen(null);
-      } else if (!(client.screen instanceof LuaChoiceScreen screen && screen.matches(scriptId, actionIndex))) {
-         PENDING.put(key, new LuaChoiceScreen(scriptId, actionIndex, prompt, labels));
+         LuaChoiceScreen pending = PENDING.get(key);
+         if (pending != null && pending.matches(scriptId, actionIndex, token)) PENDING.remove(key);
+         if (client.screen instanceof LuaChoiceScreen screen && screen.matches(scriptId, actionIndex, token)) {
+            client.setScreen(null);
+         }
+      } else if (client.screen instanceof LuaChoiceScreen screen && screen.matches(scriptId, actionIndex)) {
+         if (!screen.matches(scriptId, actionIndex, token)) {
+            PENDING.remove(key);
+            client.setScreen(new LuaChoiceScreen(scriptId, actionIndex, token, prompt, labels));
+         }
+      } else {
+         PENDING.put(key, new LuaChoiceScreen(scriptId, actionIndex, token, prompt, labels));
          showNext(client);
       }
    }

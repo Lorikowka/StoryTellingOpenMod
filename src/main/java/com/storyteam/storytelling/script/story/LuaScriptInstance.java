@@ -1,6 +1,7 @@
 package com.storyteam.storytelling.script.story;
 
 import com.storyteam.storytelling.api.SaveOnClose;
+import com.storyteam.storytelling.api.events.EventType;
 import com.storyteam.storytelling.Storytelling;
 import com.storyteam.storytelling.script.ScriptInstance;
 import com.storyteam.storytelling.script.data.ScriptFlagStorage;
@@ -18,6 +19,9 @@ import org.zeith.hammerlib.api.io.NBTSerializable;
 /** One shared Java wrapper for all externally registered Lua stories. */
 @SaveOnClose
 public final class LuaScriptInstance extends ScriptInstance {
+   record ScreenChoice(UUID token, int option) { }
+   static final EventType<ScreenChoice> SCREEN_CHOICE = new EventType<>("lua_screen_choice", ScreenChoice.class);
+
    public final String definitionHash;
    public String runToken = UUID.randomUUID().toString();
    @NBTSerializable
@@ -57,6 +61,14 @@ public final class LuaScriptInstance extends ScriptInstance {
       super.deserializeNBT(tag);
       LuaParallelBranchesNbt.restore(parallelBranches, tag,
          (key, saved) -> createParallelBranch(key).deserializeNBT(saved));
+   }
+
+   /** Route a screen answer to the current main flow; the action checks its own display identity. */
+   public void selectChoiceFromScreen(int actionIndex, UUID token, int option) {
+      if (actionIndex >= 0 && actionIndex < mainFlow.getActionsAmount()
+         && mainFlow.getActionIndex() == actionIndex && option >= 1 && option <= 6) {
+         mainFlow.getActions().get(actionIndex).handleEvent(SCREEN_CHOICE, new ScreenChoice(token, option));
+      }
    }
 
    /** Starts a parallel part containing checkpointed waits. */

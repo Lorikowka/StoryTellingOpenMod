@@ -357,8 +357,15 @@ tasks.register('verifyLuaStories', JavaExec) {
          file('examples/story_scripts/900063.lua').absolutePath,
          file('examples/story_scripts/900064.lua').absolutePath,
          file('examples/story_scripts/900065.lua').absolutePath,
-         file('examples/story_scripts/900066.lua').absolutePath
+         file('examples/story_scripts/900066.lua').absolutePath,
+         file('examples/story_scripts/900255.lua').absolutePath
 }
+tasks.register('verifyLuaChoiceSession', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.storyteam.storytelling.script.story.LuaChoiceSessionStandaloneTest'
+}
+tasks.named('check') { dependsOn tasks.named('verifyLuaChoiceSession') }
 tasks.register('extractGltfTestDependencies', Copy) {
     dependsOn verifyForgeDependencies
     from({ zipTree(forgeDependencyFiles.gfbs_gltf) })

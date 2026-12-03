@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -456,15 +457,19 @@ public final class LuaStory {
             case CHOICE, CHOICE_IF, NPC_CHOICE -> builder.append(performer -> new ScriptPerformerAction(performer) {
                private boolean displayed;
                private boolean chosen;
+               private final LuaChoiceSession display = new LuaChoiceSession();
+               private String[] displayedLabels;
                private final int end = step.arguments().length - (step.type() == Type.NPC_CHOICE ? 1 : 0);
                private final NpcCameraFlightAction camera = step.type() == Type.NPC_CHOICE
                   ? new NpcCameraFlightAction(performer, characters.get(step.arguments()[end]), 40, 3.0, () -> chosen)
                   : null;
                private String marker() { return "lua.choice." + performer.getActionIndex(this); }
                private void closeScreen() {
-                  if (!displayed) return;
+                  UUID token = display.close();
+                  displayedLabels = null;
+                  if (token == null) return;
                   ServerPlayer player = ScriptUtils.getPlayer();
-                  if (player != null) Network.sendTo(player, PacketLuaChoiceScreen.close(id, performer.getActionIndex(this)));
+                  if (player != null) Network.sendTo(player, PacketLuaChoiceScreen.close(id, performer.getActionIndex(this), token));
                }
                private int stride() { return step.type() == Type.CHOICE_IF ? 4 : 1; }
                private boolean visible(int offset) {
@@ -487,16 +492,23 @@ public final class LuaStory {
                   for (int i = 1; i < end; i += stride()) {
                      if (visible(i)) labels[(i - 1) / stride()] = step.arguments()[i];
                   }
-                  Network.sendTo(player, new PacketLuaChoiceScreen(id, performer.getActionIndex(this), step.arguments()[0], labels));
+                  displayedLabels = labels;
+                  Network.sendTo(player, new PacketLuaChoiceScreen(id, performer.getActionIndex(this), display.open(),
+                     step.arguments()[0], labels));
                   displayed = true;
                }
 
                @Override public <T> void handleEvent(EventType<T> type, T event) {
-                  if (chosen || !displayed || (type != EventType.CHAT_MESSAGE_SENT && type != EventType.LUA_CHOICE_SELECTED)) return;
-                  String answer = String.valueOf(event).trim();
+                  if (chosen || !displayed) return;
                   int index;
-                  try { index = Integer.parseInt(answer); }
-                  catch (NumberFormatException ignored) { return; }
+                  if (type == LuaScriptInstance.SCREEN_CHOICE && event instanceof LuaScriptInstance.ScreenChoice selection) {
+                     index = selection.option();
+                     if (!display.matches(selection.token()) || displayedLabels == null
+                        || index < 1 || index > displayedLabels.length || displayedLabels[index - 1] == null) return;
+                  } else if (type == EventType.CHAT_MESSAGE_SENT) {
+                     try { index = Integer.parseInt(String.valueOf(event).trim()); }
+                     catch (NumberFormatException ignored) { return; }
+                  } else return;
                   int offset = 1 + (index - 1) * stride();
                   if (index < 1 || index > (end - 1) / stride() || !visible(offset)) return;
                   script.getFlags().set("lua.var." + step.text(), Integer.toString(index));
