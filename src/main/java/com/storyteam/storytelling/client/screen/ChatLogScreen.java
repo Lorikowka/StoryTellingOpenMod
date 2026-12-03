@@ -119,7 +119,7 @@ public final class ChatLogScreen extends Screen {
       if (!NpcPortraits.draw(graphics, message.speaker(), iconX + 1, iconY + 1, ICON - 2, 1F)) {
          String icon = message.speaker();
          if (icon.matches("[a-z0-9_./-]+") && !icon.contains("..")) {
-            ResourceLocation legacy = St.tx("gui/chat/" + icon + ".png");
+            ResourceLocation legacy = St.tx("gui/chat/" + icon);
             if (minecraft.getResourceManager().getResource(legacy).isPresent()) {
                EngineGuiTextures.blit(graphics, legacy, iconX + 1, iconY + 1, ICON - 2, ICON - 2, 20, 20);
             }

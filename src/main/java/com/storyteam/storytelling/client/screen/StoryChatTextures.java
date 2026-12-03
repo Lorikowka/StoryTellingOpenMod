@@ -31,7 +31,7 @@ final class StoryChatTextures implements AutoCloseable {
 
       Part(String name, int width, int height) {
          file = name + ".png";
-         fallback = new Sprite(St.tx("gui/engine/chat_history/" + file), width, height);
+         fallback = new Sprite(St.tx("gui/engine/chat_history/" + name), width, height);
       }
    }
 
