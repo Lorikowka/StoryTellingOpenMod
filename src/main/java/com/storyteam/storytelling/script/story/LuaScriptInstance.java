@@ -22,6 +22,7 @@ public final class LuaScriptInstance extends ScriptInstance {
    record ScreenChoice(UUID token, int option) { }
    static final EventType<ScreenChoice> SCREEN_CHOICE = new EventType<>("lua_screen_choice", ScreenChoice.class);
 
+   private final LuaStory story;
    public final String definitionHash;
    public String runToken = UUID.randomUUID().toString();
    @NBTSerializable
@@ -36,6 +37,7 @@ public final class LuaScriptInstance extends ScriptInstance {
       if (story == null) {
          throw new IllegalArgumentException("Unregistered Lua story " + id);
       }
+      this.story = story;
       this.definitionHash = story.fingerprint();
       ScriptPerformerBuilder builder = new ScriptPerformerBuilder(this);
       var characters = story.createNpcCharacters();
@@ -87,7 +89,6 @@ public final class LuaScriptInstance extends ScriptInstance {
    }
 
    private ScriptPerformer createParallelBranch(String key) {
-      LuaStory story = env.luaStories.get(getId());
       if (key.equals("main") || key.equals("setup") || !story.isParallelSafePart(key)) {
          throw new IllegalArgumentException("Lua parallel branch contains an unsupported action: " + key);
       }
@@ -105,7 +106,6 @@ public final class LuaScriptInstance extends ScriptInstance {
 
    /** Reattach NPCs that were spawned before the saved action index. */
    public void restoreNpcEntities() {
-      LuaStory story = env.luaStories.get(getId());
       String prefix = "lua_" + getId() + "_";
       Map<String, Location> spawnedPositions = new HashMap<>();
       int completed = Math.min(mainFlow.getActionIndex(), mainFlow.getActionsAmount());
