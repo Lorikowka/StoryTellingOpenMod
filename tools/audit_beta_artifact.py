@@ -20,6 +20,8 @@ ENGINE_ASSETS = {
     *{"assets/tellingengine/textures/gui/engine/dialog/" + name + ".png"
       for name in ("dialog_shadow", "dialog_name", "answer_top", "answer_mid", "answer_bottom",
                    "answer_top_selected", "answer_mid_selected", "answer_bottom_selected")},
+    *{"assets/tellingengine/textures/gui/engine/chat_history/" + name + ".png"
+      for name in ("panel", "entry", "avatar")},
     *{"assets/tellingengine/textures/gui/engine/quests/" + name + ".png"
       for name in ("bg", "button", "quest_task_line", "quests_current", "quests_completed", "quests_failed")},
 }

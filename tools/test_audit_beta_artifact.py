@@ -83,6 +83,18 @@ class AuditBetaArtifactTest(unittest.TestCase):
             self.assertIn("Unexpected engine-only startup metadata: META-INF/services/io.grpc.ServerProvider", issues)
             self.assertTrue(any(i.startswith("Missing engine-only resource:") for i in issues))
 
+    def test_engine_history_allows_only_the_three_shipped_sprites(self):
+        folder = "assets/tellingengine/textures/gui/engine/chat_history/"
+        entries = [(name, b"fixture") for name in ENGINE_ASSETS]
+        entries += [(ENGINE_MARKER, b""), (ENGINE_MIXIN_CONFIG, '{"mixins":[],"client":[],"server":[]}')]
+        history = ("panel.png", "entry.png", "avatar.png")
+        self.assertEqual({name for name in ENGINE_ASSETS if name.startswith(folder)},
+                         {folder + name for name in history})
+        make_jar(self.jar, entries + [(folder + "unexpected.png", b"legacy")])
+        with zipfile.ZipFile(self.jar) as archive:
+            _, issues = audit(archive, {}, engine_only=True)
+            self.assertEqual(issues, [f"Unexpected engine-only resource: {folder}unexpected.png"])
+
     def test_engine_profile_rejects_legacy_mixins_and_inactive_class_copies(self):
         old = "minecraft.InfestedBlockMixin"
         legacy_class = "com/storyteam/storytelling/mixins/" + old.replace(".", "/") + ".class"
