@@ -16,7 +16,7 @@ py -3 tools/fetch_forge_dependencies.py
 .\gradlew.bat -PengineOnly build
 ```
 
-В Linux или macOS выполните `python3 tools/fetch_forge_dependencies.py` и `./gradlew -PengineOnly build`. Скрипт загружает три внешних мода напрямую с площадок авторов и проверяет SHA-256. Для офлайн-подготовки передайте `--from-directory <папка с официальными JAR>`; локальный кэш `.gradle/tellingengine-mod-dependencies` повторно используется и не коммитится. Для установки готового мода Python не нужен. При первом запуске Gradle и Forge загружают компоненты. Текущая версия исходников — `20.1.34-update-lua-alpha.101`. Для игры нужны TellingEngine, HammerLib, HammerAnimations и GFBS: glTF; версии обязательных зависимостей указаны в `src/main/resources/META-INF/mods.toml`. Портрет NPC из группы `Head` создаётся из glTF-модели и кэшируется. Публичная бета ещё не выпущена: необходимые проверки перечислены в [плане](docs/engine-expansion-plan.md).
+В Linux или macOS выполните `python3 tools/fetch_forge_dependencies.py` и `./gradlew -PengineOnly build`. Скрипт загружает три внешних мода напрямую с площадок авторов и проверяет SHA-256. Для офлайн-подготовки передайте `--from-directory <папка с официальными JAR>`; локальный кэш `.gradle/tellingengine-mod-dependencies` повторно используется и не коммитится. Для установки готового мода Python не нужен. При первом запуске Gradle и Forge загружают компоненты. Текущая версия этой ветки — `20.1.34-beta.3`. Для игры нужны TellingEngine, HammerLib, HammerAnimations и GFBS: glTF; версии обязательных зависимостей указаны в `src/main/resources/META-INF/mods.toml`. Портрет NPC из группы `Head` создаётся из glTF-модели и кэшируется. Публичная бета ещё не выпущена: необходимые проверки перечислены в [плане](docs/engine-expansion-plan.md).
 
 Зависимости устанавливаются отдельными JAR-файлами: [HammerLib 20.1.50](https://modrinth.com/mod/hammer-lib/version/20.1.50), [HammerAnimations 20.1.57](https://modrinth.com/mod/hammer-animations/version/5mJx2S6N) и [GFBS: glTF 1.5.1](https://www.curseforge.com/minecraft/mc-mods/gfbs-gltf/files/9511785). HammerLib и HammerAnimations запрещают встраивать их классы в JAR другого мода; сборка TellingEngine их не включает.
 
@@ -25,6 +25,14 @@ py -3 tools/fetch_forge_dependencies.py
 Для нового тестового мира можно собрать [профиль engine-only](docs/engine-only-profile.md) без ресурсов старой карты.
 
 При новой установке Lua-сценарии находятся в папке игры `TellingEngine/scripts`, а GLB-модели NPC — в `TellingEngine/assets/models`. Если уже существует папка `ST`, мод продолжает использовать `ST/scripts` и `ST/assets/models` без переноса или удаления файлов. Подробности: [docs/story-packs.md](docs/story-packs.md).
+
+## Создание карт
+
+- [Установка beta.3](docs/install-beta3.md)
+- [Справочник по Lua-скриптингу](docs/lua-scripting-reference.md)
+- [Формат Story Pack](docs/story-pack-format.md)
+- [Стартовый Story Pack](examples/starter-story-pack/)
+- [Темы сюжетного интерфейса](docs/story-gui-theme.md)
 
 В родительском каталоге находятся прежние материалы исследования и отдельный экспериментальный `storytelling_rewrite`; они не входят в сборку этого проекта.
 
