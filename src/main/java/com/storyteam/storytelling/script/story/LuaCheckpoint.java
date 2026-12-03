@@ -19,7 +19,7 @@ final class LuaCheckpoint {
    }
 
    /** The original checkpoint hash format: order-independent parts/NPCs, ordered actions. */
-   static String fingerprint(LuaStoryCompiler.Definition plan) {
+   static String fingerprint(LuaStoryPlan plan) {
       var npcs = plan.npcs();
       var parts = plan.parts();
       StringBuilder definition = new StringBuilder().append(plan.id());

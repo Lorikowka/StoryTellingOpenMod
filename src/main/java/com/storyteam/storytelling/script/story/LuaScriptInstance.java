@@ -104,7 +104,7 @@ public final class LuaScriptInstance extends ScriptInstance {
    }
 
    private ScriptPerformer createParallelBranch(String key) {
-      if (key.equals("main") || key.equals("setup") || !story.isParallelSafePart(key)) {
+      if (!story.isParallelSafePart(key)) {
          throw new IllegalArgumentException("Lua parallel branch contains an unsupported action: " + key);
       }
       ScriptPerformerBuilder builder = new ScriptPerformerBuilder(this);

@@ -20,10 +20,10 @@ import com.storyteam.storytelling.net.PacketStoryHud;
 import com.storyteam.storytelling.system._core.st_cutscene.STCutsceneData;
 import com.storyteam.storytelling.system._core.st_cutscene.ServersideCutsceneHandler;
 import com.storyteam.storytelling.script.story.EntityRepository;
-import com.storyteam.storytelling.script.story.LuaStoryCompiler.Type;
-import com.storyteam.storytelling.script.story.LuaStoryCompiler.Step;
-import com.storyteam.storytelling.script.story.LuaStoryCompiler.NpcSpec;
-import com.storyteam.storytelling.script.story.LuaStoryCompiler.PositionSpec;
+import com.storyteam.storytelling.script.story.LuaStoryPlan.Type;
+import com.storyteam.storytelling.script.story.LuaStoryPlan.Step;
+import com.storyteam.storytelling.script.story.LuaStoryPlan.NpcSpec;
+import com.storyteam.storytelling.script.story.LuaStoryPlan.PositionSpec;
 import com.storyteam.storytelling.util.ScriptUtils;
 import com.storyteam.storytelling.util.world.Location;
 import java.io.IOException;
@@ -58,13 +58,13 @@ import org.zeith.hammerlib.net.Network;
 /** Loads a Lua story into the existing Java performer without exposing Minecraft internals to Lua. */
 public final class LuaStory {
    private final int id;
-   private final Map<String, List<Step>> parts;
+   private final LuaStoryPlan plan;
    private final Map<String, NpcSpec> npcs;
    private final String fingerprint;
 
-   private LuaStory(LuaStoryCompiler.Definition plan) {
+   private LuaStory(LuaStoryPlan plan) {
       this.id = plan.id();
-      this.parts = plan.parts();
+      this.plan = plan;
       this.npcs = plan.npcs();
       this.fingerprint = LuaCheckpoint.fingerprint(plan);
    }
@@ -79,15 +79,12 @@ public final class LuaStory {
    }
 
    public boolean hasPart(String name) {
-      return parts.containsKey(name);
+      return plan.hasPart(name);
    }
 
    /** Parallel branches contain only checkpointed waits and non-consuming flag reads. */
    boolean isParallelSafePart(String name) {
-      List<Step> steps = parts.get(name);
-      return steps != null && !steps.isEmpty() && steps.stream().allMatch(step ->
-         step.type() == Type.WAIT_TICKS || step.type() == Type.WAIT_FLAG
-            || step.type() == Type.WAIT_F8 || step.type() == Type.WAIT_CHAT);
+      return plan.isParallelSafePart(name);
    }
 
    public Map<String, Character<?>> createNpcCharacters() {
@@ -157,14 +154,10 @@ public final class LuaStory {
    }
 
    public void appendTo(ScriptPerformerBuilder builder, String name, Map<String, Character<?>> characters) {
-      List<Step> steps = parts.get(name);
-      if (steps == null) {
-         throw new IllegalArgumentException("Lua story " + id + " has no part " + name);
-      }
-      for (Step step : steps) {
+      for (Step step : plan.requirePart(name)) {
          switch (step.type()) {
             case SPEAKER -> {
-               String icon = step.arguments() == null ? null : step.arguments()[0];
+               String icon = step.argumentCount() == 0 ? null : step.argument(0);
                if (icon == null) {
                   icon = npcs.values().stream()
                      .filter(npc -> npc.model() != null && npc.name().equals(step.text()))
@@ -213,19 +206,19 @@ public final class LuaStory {
             case BLACKOUT -> builder.blackout(step.speaker());
             case FLASH -> builder.flash(step.speaker());
             case CAMERA_SHOT -> builder.append(performer -> new CameraShotAction(performer,
-               Double.parseDouble(step.arguments()[0]), Double.parseDouble(step.arguments()[1]),
-               Double.parseDouble(step.arguments()[2]), Float.parseFloat(step.arguments()[3]),
-               Float.parseFloat(step.arguments()[4]), Integer.parseInt(step.arguments()[5])));
+               Double.parseDouble(step.argument(0)), Double.parseDouble(step.argument(1)),
+               Double.parseDouble(step.argument(2)), Float.parseFloat(step.argument(3)),
+               Float.parseFloat(step.argument(4)), Integer.parseInt(step.argument(5))));
             case CAMERA_FLY_NPC -> builder.append(performer -> new NpcCameraFlightAction(performer,
-               characters.get(step.text()), Integer.parseInt(step.arguments()[0]),
-               Integer.parseInt(step.arguments()[1]), Double.parseDouble(step.arguments()[2])));
+               characters.get(step.text()), Integer.parseInt(step.argument(0)),
+               Integer.parseInt(step.argument(1)), Double.parseDouble(step.argument(2))));
             case STORY_ENGINE -> builder.thenRun(() -> StoryEngineAdapter.invoke(step.operation(), step.arguments()));
             case WAIT_POS -> builder.append(p -> new WaitPlayerPositionAction(p, step.position().dimension(), step.position().x(),
                step.position().y(), step.position().z(), step.position().radius(), step.position().ignoreY()));
             case WAIT_AREA -> builder.append(p -> new WaitPlayerAreaAction(p, step.text(),
-               BlockArea.between(Integer.parseInt(step.arguments()[0]), Integer.parseInt(step.arguments()[1]),
-                  Integer.parseInt(step.arguments()[2]), Integer.parseInt(step.arguments()[3]),
-                  Integer.parseInt(step.arguments()[4]), Integer.parseInt(step.arguments()[5]))));
+               BlockArea.between(Integer.parseInt(step.argument(0)), Integer.parseInt(step.argument(1)),
+                  Integer.parseInt(step.argument(2)), Integer.parseInt(step.argument(3)),
+                  Integer.parseInt(step.argument(4)), Integer.parseInt(step.argument(5)))));
             case TELEPORT_PLAYER -> builder.teleportPlayer(() -> teleportLocation(step.arguments()));
             case NPC_SPAWN -> {
                builder.positionEntity(characters.get(step.text()), () -> npcLocation(step.position()));
@@ -243,10 +236,10 @@ public final class LuaStory {
             case NPC_MOVE -> appendNpcPath(builder, characters.get(step.text()), step.position());
             case NPC_MOVE_TOGETHER -> {
                @SuppressWarnings("unchecked") Character<Mob> first = (Character<Mob>) characters.get(step.text());
-               @SuppressWarnings("unchecked") Character<Mob> second = (Character<Mob>) characters.get(step.arguments()[0]);
+               @SuppressWarnings("unchecked") Character<Mob> second = (Character<Mob>) characters.get(step.argument(0));
                PositionSpec other = new PositionSpec(step.position().dimension(),
-                  Double.parseDouble(step.arguments()[1]), Double.parseDouble(step.arguments()[2]),
-                  Double.parseDouble(step.arguments()[3]), 0, false, Double.parseDouble(step.arguments()[4]));
+                  Double.parseDouble(step.argument(1)), Double.parseDouble(step.argument(2)),
+                  Double.parseDouble(step.argument(3)), 0, false, Double.parseDouble(step.argument(4)));
                builder.append(performer -> new NpcMoveTogetherAction(performer, first, npcLocation(step.position()),
                   step.position().speed(), second, npcLocation(other), other.speed()));
             }
@@ -257,15 +250,15 @@ public final class LuaStory {
             case NPC_SET_LEVER -> builder.thenRun(() -> NpcWorldInteraction.setLever(
                characters.get(step.text()).repositoryEntity(),
                new BlockPos((int) step.position().x(), (int) step.position().y(), (int) step.position().z()),
-               step.position().dimension(), Boolean.parseBoolean(step.arguments()[0])));
+               step.position().dimension(), Boolean.parseBoolean(step.argument(0))));
             case NPC_SET_DOOR -> builder.thenRun(() -> NpcWorldInteraction.setDoor(
                characters.get(step.text()).repositoryEntity(),
                new BlockPos((int) step.position().x(), (int) step.position().y(), (int) step.position().z()),
-               step.position().dimension(), Boolean.parseBoolean(step.arguments()[0])));
+               step.position().dimension(), Boolean.parseBoolean(step.argument(0))));
             case NPC_SET_TRAPDOOR -> builder.thenRun(() -> NpcWorldInteraction.setTrapdoor(
                characters.get(step.text()).repositoryEntity(),
                new BlockPos((int) step.position().x(), (int) step.position().y(), (int) step.position().z()),
-               step.position().dimension(), Boolean.parseBoolean(step.arguments()[0])));
+               step.position().dimension(), Boolean.parseBoolean(step.argument(0))));
             case NPC_TRY_USE_BLOCK, NPC_APPROACH_USE_BLOCK -> builder.append(performer -> new ScriptPerformerAction(performer) {
                private boolean applied;
                private int waiting;
@@ -281,7 +274,7 @@ public final class LuaStory {
                         if (controller != null) controller.navigator.stop();
                      }
                   }
-                  script.getFlags().set("lua.var." + step.arguments()[0], Boolean.toString(success));
+                  script.getFlags().set("lua.var." + step.argument(0), Boolean.toString(success));
                   script.getFlags().set(marker());
                   applied = true;
                }
@@ -368,15 +361,15 @@ public final class LuaStory {
             case NPC_REMOVE -> builder.removeEntity(characters.get(step.text()));
             case NPC_ANIMATION -> builder.thenRun(() -> {
                Entity entity = characters.get(step.text()).repositoryEntity();
-               if (entity instanceof ScriptNpcEntity scriptNpc) scriptNpc.animation(step.arguments()[0], step.arguments()[1]);
+               if (entity instanceof ScriptNpcEntity scriptNpc) scriptNpc.animation(step.argument(0), step.argument(1));
             });
             case NPC_ANIMATION_LAYER -> builder.thenRun(() -> {
                Entity entity = characters.get(step.text()).repositoryEntity();
-               if (entity instanceof ScriptNpcEntity scriptNpc) scriptNpc.playAnimationLayer(step.arguments()[0], step.arguments()[1]);
+               if (entity instanceof ScriptNpcEntity scriptNpc) scriptNpc.playAnimationLayer(step.argument(0), step.argument(1));
             });
             case NPC_ANIMATION_STOP -> builder.thenRun(() -> {
                Entity entity = characters.get(step.text()).repositoryEntity();
-               if (entity instanceof ScriptNpcEntity scriptNpc) scriptNpc.stopAnimationLayer(step.arguments()[0]);
+               if (entity instanceof ScriptNpcEntity scriptNpc) scriptNpc.stopAnimationLayer(step.argument(0));
             });
             case NPC_LOOK -> builder.append(performer -> new ScriptPerformerAction(performer) {
                private boolean applied;
@@ -388,11 +381,11 @@ public final class LuaStory {
                   if (!(entity instanceof ScriptNpcEntity scriptNpc)) {
                      throw new IllegalStateException("npc_look expected a model NPC: " + step.text());
                   }
-                  scriptNpc.lookMode(step.arguments()[step.arguments().length - 1]);
-                  if (step.arguments()[0].equals("player")) scriptNpc.lookAt(ScriptUtils.getPlayer());
-                  else if (step.arguments()[0].equals("none")) scriptNpc.clearLook();
-                  else scriptNpc.lookAt(Double.parseDouble(step.arguments()[0]),
-                     Double.parseDouble(step.arguments()[1]), Double.parseDouble(step.arguments()[2]));
+                  scriptNpc.lookMode(step.argument(step.argumentCount() - 1));
+                  if (step.argument(0).equals("player")) scriptNpc.lookAt(ScriptUtils.getPlayer());
+                  else if (step.argument(0).equals("none")) scriptNpc.clearLook();
+                  else scriptNpc.lookAt(Double.parseDouble(step.argument(0)),
+                     Double.parseDouble(step.argument(1)), Double.parseDouble(step.argument(2)));
                   Storytelling.LOG.info("NPC look: story={}, npc={}, target={}", id, step.text(),
                      String.join(",", step.arguments()));
                   applied = true;
@@ -406,11 +399,11 @@ public final class LuaStory {
 
                @Override public void tick() {
                   if (!applied) {
-                     String scope = step.arguments()[1];
+                     String scope = step.argument(1);
                      if (scope.equals("player") && ScriptUtils.getPlayer() == null) return;
-                     if (scope.equals("script")) script.getFlags().set("lua.var." + step.text(), step.arguments()[0]);
-                     else if (scope.equals("scene")) ((LuaScriptInstance) script).sceneVariables.set(step.text(), step.arguments()[0]);
-                     else script.env.setVariable(scope, step.text(), step.arguments()[0], ScriptUtils.getPlayer());
+                     if (scope.equals("script")) script.getFlags().set("lua.var." + step.text(), step.argument(0));
+                     else if (scope.equals("scene")) ((LuaScriptInstance) script).sceneVariables.set(step.text(), step.argument(0));
+                     else script.env.setVariable(scope, step.text(), step.argument(0), ScriptUtils.getPlayer());
                      applied = true;
                   }
                }
@@ -420,12 +413,12 @@ public final class LuaStory {
             });
             case VAR_IF -> builder.append(performer -> new ScriptPerformerAction(performer) {
                @Override public void tick() {
-                  String scope = step.arguments()[3];
+                  String scope = step.argument(3);
                   if (scope.equals("player") && ScriptUtils.getPlayer() == null) return;
                   String current = scope.equals("script") ? script.getFlags().get("lua.var." + step.text())
                      : scope.equals("scene") ? ((LuaScriptInstance) script).sceneVariables.get(step.text())
                      : script.env.getVariable(scope, step.text(), ScriptUtils.getPlayer());
-                  String destination = step.arguments()[0].equals(current) ? step.arguments()[1] : step.arguments()[2];
+                  String destination = step.argument(0).equals(current) ? step.argument(1) : step.argument(2);
                   performer.gotoSavepoint(destination, true);
                }
 
@@ -450,7 +443,7 @@ public final class LuaStory {
                private boolean applied;
                @Override public void tick() {
                   if (!applied) {
-                     script.env.migrateNpcVariables(id, step.text(), step.arguments()[0]);
+                     script.env.migrateNpcVariables(id, step.text(), step.argument(0));
                      applied = true;
                   }
                }
@@ -465,9 +458,9 @@ public final class LuaStory {
                private UUID owner;
                private ServerPlayer connectionPlayer;
                private boolean cameraInterrupted;
-               private final int end = step.arguments().length - (step.type() == Type.NPC_CHOICE ? 1 : 0);
+               private final int end = step.argumentCount() - (step.type() == Type.NPC_CHOICE ? 1 : 0);
                private final NpcCameraFlightAction camera = step.type() == Type.NPC_CHOICE
-                  ? new NpcCameraFlightAction(performer, characters.get(step.arguments()[end]), 40, 3.0, () -> chosen)
+                  ? new NpcCameraFlightAction(performer, characters.get(step.argument(end)), 40, 3.0, () -> chosen)
                   : null;
                private String marker() { return "lua.choice." + performer.getActionIndex(this); }
                private void closeScreen() {
@@ -484,13 +477,13 @@ public final class LuaStory {
 
                private int stride() { return step.type() == Type.CHOICE_IF ? 4 : 1; }
                private boolean visible(int offset) {
-                  if (step.type() != Type.CHOICE_IF || step.arguments()[offset + 1].isEmpty()) return true;
-                  String scope = step.arguments()[offset + 3];
+                  if (step.type() != Type.CHOICE_IF || step.argument(offset + 1).isEmpty()) return true;
+                  String scope = step.argument(offset + 3);
                   ServerPlayer player = onlineOwner();
                   if (scope.equals("player") && player == null) return false;
-                  String actual = scope.equals("script") ? script.getFlags().get("lua.var." + step.arguments()[offset + 1])
-                     : script.env.getVariable(scope, step.arguments()[offset + 1], player);
-                  return step.arguments()[offset + 2].equals(actual);
+                  String actual = scope.equals("script") ? script.getFlags().get("lua.var." + step.argument(offset + 1))
+                     : script.env.getVariable(scope, step.argument(offset + 1), player);
+                  return step.argument(offset + 2).equals(actual);
                }
 
                @Override public void tick() {
@@ -516,11 +509,11 @@ public final class LuaStory {
                   if (chosen || displayed || camera != null && !cameraInterrupted && !camera.isHolding()) return;
                   String[] labels = new String[(end - 1) / stride()];
                   for (int i = 1; i < end; i += stride()) {
-                     if (visible(i)) labels[(i - 1) / stride()] = step.arguments()[i];
+                     if (visible(i)) labels[(i - 1) / stride()] = step.argument(i);
                   }
                   displayedLabels = labels;
                   Network.sendTo(player, new PacketLuaChoiceScreen(id, performer.getActionIndex(this), display.open(),
-                     step.arguments()[0], labels));
+                     step.argument(0), labels));
                   displayed = true;
                }
 
@@ -586,7 +579,7 @@ public final class LuaStory {
                   SoundEvent sound = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation(step.text()));
                   if (sound == null) throw new IllegalArgumentException("Unknown sound: " + step.text());
                   player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), sound,
-                     SoundSource.MASTER, Float.parseFloat(step.arguments()[0]), Float.parseFloat(step.arguments()[1]));
+                     SoundSource.MASTER, Float.parseFloat(step.argument(0)), Float.parseFloat(step.argument(1)));
                   script.getFlags().set(marker());
                   applied = true;
                }
@@ -609,7 +602,7 @@ public final class LuaStory {
                   }
                   Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(step.text()));
                   if (item == null) throw new IllegalArgumentException("Unknown item: " + step.text());
-                  ItemStack stack = new ItemStack(item, Integer.parseInt(step.arguments()[0]));
+                  ItemStack stack = new ItemStack(item, Integer.parseInt(step.argument(0)));
                   player.getInventory().add(stack);
                   if (!stack.isEmpty()) player.drop(stack, false);
                   LuaItemReceipts.record(player.getPersistentData(), lua.runToken, actionIndex);
@@ -632,7 +625,7 @@ public final class LuaStory {
                      ItemStack stack = player.getInventory().getItem(slot);
                      if (stack.is(item)) count += stack.getCount();
                   }
-                  found = count >= Integer.parseInt(step.arguments()[0]);
+                  found = count >= Integer.parseInt(step.argument(0));
                }
                @Override public boolean isDone() { return found; }
                @Override public void reset() { found = false; }
@@ -642,7 +635,7 @@ public final class LuaStory {
                   Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(step.text()));
                   String name = item == null ? step.text() : item.getDescription().getString() + " (" + step.text() + ")";
                   return builder.append("Ожидание предмета в инвентаре")
-                     .append(name + " ×" + step.arguments()[0]);
+                     .append(name + " ×" + step.argument(0));
                }
             });
             case PARTICLE, PARTICLE_HERE -> builder.append(performer -> new ScriptPerformerAction(performer) {
@@ -659,9 +652,9 @@ public final class LuaStory {
                   }
                   net.minecraft.world.phys.Vec3 point = step.type() == Type.PARTICLE_HERE
                      ? player.getEyePosition().add(player.getLookAngle().scale(2.0))
-                     : new net.minecraft.world.phys.Vec3(Double.parseDouble(step.arguments()[0]),
-                        Double.parseDouble(step.arguments()[1]), Double.parseDouble(step.arguments()[2]));
-                  int count = Integer.parseInt(step.arguments()[3]);
+                     : new net.minecraft.world.phys.Vec3(Double.parseDouble(step.argument(0)),
+                        Double.parseDouble(step.argument(1)), Double.parseDouble(step.argument(2)));
+                  int count = Integer.parseInt(step.argument(3));
                   if (!player.serverLevel().sendParticles(player, simple, true, point.x, point.y, point.z,
                      count, 0.3, 0.3, 0.3, 0.02)) {
                      if (!warned) {

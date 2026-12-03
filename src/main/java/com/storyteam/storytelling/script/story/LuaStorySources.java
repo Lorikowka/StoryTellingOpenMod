@@ -17,7 +17,7 @@ final class LuaStorySources {
       this.defaultNpcType = defaultNpcType;
    }
 
-   record Entry(Path path, LuaStoryCompiler.Definition definition) {
+   record Entry(Path path, LuaStoryPlan definition) {
       int id() { return definition.id(); }
       String expectedName() { return id() + ".lua"; }
       boolean matchesName(Path requested) { return requested.getFileName().toString().equals(expectedName()); }
@@ -49,7 +49,7 @@ final class LuaStorySources {
       }
    }
 
-   LuaStoryCompiler.Definition compile(String source, String label, Path moduleRoot) {
+   LuaStoryPlan compile(String source, String label, Path moduleRoot) {
       return LuaStoryCompiler.compile(source, label, moduleRoot, validResourceId, defaultNpcType);
    }
 }

@@ -88,7 +88,7 @@ public final class LuaCompilerStandaloneTest {
       return new LuaStoryCompiler.Budget(instructions, 1000, moduleBytes, () -> 0L);
    }
 
-   private static LuaStoryCompiler.Definition compileWithBudget(String source, Path modules, LuaStoryCompiler.Budget budget) {
+   private static LuaStoryPlan compileWithBudget(String source, Path modules, LuaStoryCompiler.Budget budget) {
       return LuaStoryCompiler.compile(source, "budget.lua", modules, id -> true, "example:local_npc", budget);
    }
 

@@ -1,5 +1,9 @@
 package com.storyteam.storytelling.script.story;
 
+import com.storyteam.storytelling.script.story.LuaStoryPlan.NpcSpec;
+import com.storyteam.storytelling.script.story.LuaStoryPlan.PositionSpec;
+import com.storyteam.storytelling.script.story.LuaStoryPlan.Step;
+import com.storyteam.storytelling.script.story.LuaStoryPlan.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
@@ -35,8 +39,6 @@ import org.luaj.vm2.lib.VarArgFunction;
 
 /** Converts Lua into an action plan without a game server or a performer. */
 public final class LuaStoryCompiler {
-   record Definition(int id, Map<String, List<Step>> parts, Map<String, NpcSpec> npcs) { }
-
    static final int MAX_SOURCE_BYTES = 1024 * 1024;
    private static final int MAX_MODULE_BYTES = 2 * 1024 * 1024;
    private static final int MAX_INSTRUCTIONS = 1_000_000;
@@ -135,13 +137,13 @@ public final class LuaStoryCompiler {
       return compile(source, label, null, validResourceId, defaultNpcType).id();
    }
 
-   static Definition compile(String source, String label, Path moduleRoot,
+   static LuaStoryPlan compile(String source, String label, Path moduleRoot,
                              Predicate<String> validResourceId, String defaultNpcType) {
       return compile(source, label, moduleRoot, validResourceId, defaultNpcType,
          new Budget(MAX_INSTRUCTIONS, MAX_NANOS, MAX_MODULE_BYTES, System::nanoTime));
    }
 
-   static Definition compile(String source, String label, Path moduleRoot,
+   static LuaStoryPlan compile(String source, String label, Path moduleRoot,
                              Predicate<String> validResourceId, String defaultNpcType, Budget budget) {
       if (source.length() > MAX_SOURCE_BYTES || source.getBytes(StandardCharsets.UTF_8).length > MAX_SOURCE_BYTES) {
          throw new IllegalArgumentException("Invalid Lua story " + label + ": source exceeds 1 MiB");
@@ -861,32 +863,6 @@ public final class LuaStoryCompiler {
       builder.add(new Step(Type.STORY_ENGINE, 0, "", operation, arguments));
    }
 
-   enum Type { SPEAKER, SPEECH, WARNING, HINT, ANCHOR, WAIT_F8, WAIT_TICKS, PARALLEL_START, PARALLEL_JOIN, WAIT_CHAT, WAIT_FLAG, WAIT_ITEM, THINK, BLACKOUT, FLASH, CAMERA_SHOT, CAMERA_FLY_NPC, STORY_ENGINE, WAIT_POS, WAIT_AREA, TELEPORT_PLAYER, NPC_SPAWN, NPC_MOVE, NPC_MOVE_TOGETHER, NPC_USE_BLOCK, NPC_SET_LEVER, NPC_SET_DOOR, NPC_SET_TRAPDOOR, NPC_TRY_USE_BLOCK, NPC_APPROACH_USE_BLOCK, NPC_INTERACT, NPC_REMOVE, NPC_ANIMATION, NPC_ANIMATION_LAYER, NPC_ANIMATION_STOP, NPC_LOOK, VAR_SET, VAR_IF, GOTO_ANCHOR, SCENE_RESET, NPC_STATE_MIGRATE, CHOICE, CHOICE_IF, NPC_CHOICE, PLAY_SOUND, GIVE_ITEM, PARTICLE, PARTICLE_HERE }
-   record NpcSpec(String type, String name, String model, float width, float height) { }
-   record PositionSpec(String dimension, double x, double y, double z, double radius, boolean ignoreY, double speed) {
-      PositionSpec(String dimension, double x, double y, double z, double radius, boolean ignoreY) {
-         this(dimension, x, y, z, radius, ignoreY, 0);
-      }
-   }
-   record Step(Type type, int speaker, String text, QuestOperation operation, String[] arguments, PositionSpec position) {
-      Step(Type type, int speaker, String text) {
-         this(type, speaker, text, null, null, null);
-      }
-
-      Step(Type type, int speaker, String text, QuestOperation operation, String[] arguments) {
-         this(type, speaker, text, operation, arguments, null);
-      }
-
-      Step(Type type, int speaker, String text, PositionSpec position) {
-         this(type, speaker, text, null, null, position);
-      }
-
-      Integer speakerNameColor() {
-         return type == Type.SPEAKER && arguments != null && arguments.length > 1
-            ? Integer.parseInt(arguments[1].substring(1), 16) : null;
-      }
-   }
-
    private static final class Builder {
       private final String label;
       private final Map<String, List<Step>> parts = new LinkedHashMap<>();
@@ -937,17 +913,17 @@ public final class LuaStoryCompiler {
 
       private void npcHitbox(String key, float width, float height) {
          NpcSpec spec = npcs.get(key);
-         if (spec == null || spec.model == null || !parts.isEmpty()
+         if (spec == null || spec.model() == null || !parts.isEmpty()
             || !Float.isFinite(width) || !Float.isFinite(height)
             || width < 0.1f || width > 8f || height < 0.1f || height > 16f) {
             throw new IllegalArgumentException("npc_hitbox requires a declared npc_model before part; width 0.1–8, height 0.1–16: " + key);
          }
-         npcs.put(key, new NpcSpec(spec.type, spec.name, spec.model, width, height));
+         npcs.put(key, new NpcSpec(spec.type(), spec.name(), spec.model(), width, height));
       }
 
       private void npcAnimation(String key, String animation, String mode) {
          NpcSpec spec = npcs.get(key);
-         if (spec == null || spec.model == null || animation.length() > 128
+         if (spec == null || spec.model() == null || animation.length() > 128
             || !Set.of("once", "hold", "loop").contains(mode)) {
             throw new IllegalArgumentException("npc_animation requires a declared npc_model, a clip name up to 128 characters, and mode once, hold or loop: " + key);
          }
@@ -970,7 +946,7 @@ public final class LuaStoryCompiler {
 
       private void npcLook(String key, String... target) {
          NpcSpec spec = npcs.get(key);
-         if (spec == null || spec.model == null || !Set.of("auto", "head", "body").contains(target[target.length - 1])
+         if (spec == null || spec.model() == null || !Set.of("auto", "head", "body").contains(target[target.length - 1])
             || (target.length == 2 && !Set.of("player", "none").contains(target[0]))
             || (target.length != 2 && target.length != 4)) {
             throw new IllegalArgumentException("npc_look requires npc_model, target and mode auto, head or body: " + key);
@@ -1119,8 +1095,8 @@ public final class LuaStoryCompiler {
             throw new IllegalArgumentException("Both NPCs must be declared before npc_move_together");
          }
          add(new Step(Type.NPC_MOVE_TOGETHER, 0, first, null,
-            new String[] {second, Double.toString(secondPosition.x), Double.toString(secondPosition.y),
-               Double.toString(secondPosition.z), Double.toString(secondPosition.speed)}, firstPosition));
+            new String[] {second, Double.toString(secondPosition.x()), Double.toString(secondPosition.y()),
+               Double.toString(secondPosition.z()), Double.toString(secondPosition.speed())}, firstPosition));
       }
 
       private void npcLever(String key, PositionSpec position, boolean powered) {
@@ -1159,7 +1135,7 @@ public final class LuaStoryCompiler {
       private void speakerNpc(int id, String key) {
          NpcSpec spec = npcs.get(key);
          if (spec == null) throw new IllegalArgumentException("Unknown NPC for speaker_npc: " + key);
-         speaker(id, spec.name, spec.model == null ? "unknown" : "glb:" + spec.model, npcNameColors.get(key));
+         speaker(id, spec.name(), spec.model() == null ? "unknown" : "glb:" + spec.model(), npcNameColors.get(key));
       }
 
       private void add(Step step) {
@@ -1173,7 +1149,7 @@ public final class LuaStoryCompiler {
          actions.add(step);
       }
 
-      private Definition build() {
+      private LuaStoryPlan build() {
          if (id == 0 || !parts.containsKey("main") || parts.get("main").isEmpty()) {
             throw new IllegalArgumentException("Lua story needs story(id) and a nonempty main part: " + label);
          }
@@ -1182,50 +1158,48 @@ public final class LuaStoryCompiler {
          Set<String> activeBranches = new HashSet<>();
          parts.forEach((partName, actions) -> {
             if (!partName.equals("main") && actions.stream().anyMatch(step ->
-               step.type == Type.PARALLEL_START || step.type == Type.PARALLEL_JOIN)) {
+               step.type() == Type.PARALLEL_START || step.type() == Type.PARALLEL_JOIN)) {
                throw new IllegalArgumentException("parallel_start and parallel_join belong in main: " + partName);
             }
          });
          for (Step step : parts.get("main")) {
-            if (step.type == Type.PARALLEL_START) {
-               List<Step> branch = parts.get(step.text);
-               if (step.text.equals("main") || step.text.equals("setup") || branch == null || branch.isEmpty()
-                  || branch.stream().anyMatch(action -> action.type != Type.WAIT_TICKS && action.type != Type.WAIT_FLAG
-                     && action.type != Type.WAIT_F8 && action.type != Type.WAIT_CHAT)) {
-                  throw new IllegalArgumentException("Parallel branch contains an unsupported action: " + step.text);
+            if (step.type() == Type.PARALLEL_START) {
+               List<Step> branch = parts.get(step.text());
+               if (!LuaStoryPlan.isParallelSafePart(step.text(), branch)) {
+                  throw new IllegalArgumentException("Parallel branch contains an unsupported action: " + step.text());
                }
-               if (!startedBranches.add(step.text)) {
-                  throw new IllegalArgumentException("Parallel branch started twice: " + step.text);
+               if (!startedBranches.add(step.text())) {
+                  throw new IllegalArgumentException("Parallel branch started twice: " + step.text());
                }
                for (String other : activeBranches) {
                   List<Step> otherSteps = parts.get(other);
-                  if (branch.stream().anyMatch(action -> action.type == Type.WAIT_F8)
-                     && otherSteps.stream().anyMatch(action -> action.type == Type.WAIT_F8)
-                     || branch.stream().anyMatch(action -> action.type == Type.WAIT_CHAT)
-                     && otherSteps.stream().anyMatch(action -> action.type == Type.WAIT_CHAT)) {
-                     throw new IllegalArgumentException("Ambiguous parallel event wait: " + other + " and " + step.text);
+                  if (branch.stream().anyMatch(action -> action.type() == Type.WAIT_F8)
+                     && otherSteps.stream().anyMatch(action -> action.type() == Type.WAIT_F8)
+                     || branch.stream().anyMatch(action -> action.type() == Type.WAIT_CHAT)
+                     && otherSteps.stream().anyMatch(action -> action.type() == Type.WAIT_CHAT)) {
+                     throw new IllegalArgumentException("Ambiguous parallel event wait: " + other + " and " + step.text());
                   }
                }
-               activeBranches.add(step.text);
-            } else if (step.type == Type.PARALLEL_JOIN) {
-               for (String key : step.arguments) {
+               activeBranches.add(step.text());
+            } else if (step.type() == Type.PARALLEL_JOIN) {
+               for (String key : step.arguments()) {
                   if (!startedBranches.contains(key) || !joinedBranches.add(key)) {
                      throw new IllegalArgumentException("Parallel branch is missing, repeated or already joined: " + key);
                   }
                   activeBranches.remove(key);
                }
             } else if (!activeBranches.isEmpty()) {
-               if (step.type == Type.ANCHOR || step.type == Type.VAR_IF || step.type == Type.GOTO_ANCHOR) {
+               if (step.type() == Type.ANCHOR || step.type() == Type.VAR_IF || step.type() == Type.GOTO_ANCHOR) {
                   throw new IllegalArgumentException("Anchors and jumps cannot run while parallel branches are active: " + label);
                }
                boolean branchWaitsF8 = activeBranches.stream().anyMatch(key -> parts.get(key).stream()
-                  .anyMatch(action -> action.type == Type.WAIT_F8));
+                  .anyMatch(action -> action.type() == Type.WAIT_F8));
                boolean branchWaitsChat = activeBranches.stream().anyMatch(key -> parts.get(key).stream()
-                  .anyMatch(action -> action.type == Type.WAIT_CHAT));
-               if (branchWaitsF8 && (step.type == Type.WAIT_F8 || step.type == Type.SPEECH
-                  || step.type == Type.CHOICE || step.type == Type.CHOICE_IF || step.type == Type.NPC_CHOICE)
-                  || branchWaitsChat && step.type == Type.WAIT_CHAT) {
-                  throw new IllegalArgumentException("Main action conflicts with a parallel event wait: " + step.type);
+                  .anyMatch(action -> action.type() == Type.WAIT_CHAT));
+               if (branchWaitsF8 && (step.type() == Type.WAIT_F8 || step.type() == Type.SPEECH
+                  || step.type() == Type.CHOICE || step.type() == Type.CHOICE_IF || step.type() == Type.NPC_CHOICE)
+                  || branchWaitsChat && step.type() == Type.WAIT_CHAT) {
+                  throw new IllegalArgumentException("Main action conflicts with a parallel event wait: " + step.type());
                }
             }
          }
@@ -1234,24 +1208,24 @@ public final class LuaStoryCompiler {
          }
          Set<Integer> declaredSpeakers = new HashSet<>();
          parts.values().forEach(actions -> actions.stream()
-            .filter(step -> step.type == Type.SPEAKER)
-            .forEach(step -> declaredSpeakers.add(step.speaker)));
+            .filter(step -> step.type() == Type.SPEAKER)
+            .forEach(step -> declaredSpeakers.add(step.speaker())));
          parts.forEach((partName, actions) -> actions.stream()
-            .filter(step -> step.type == Type.SPEECH && step.speaker != 0 && !declaredSpeakers.contains(step.speaker))
+            .filter(step -> step.type() == Type.SPEECH && step.speaker() != 0 && !declaredSpeakers.contains(step.speaker()))
             .findFirst().ifPresent(step -> {
-               throw new IllegalArgumentException("Speaker " + step.speaker + " is not declared for speech in " + partName);
+               throw new IllegalArgumentException("Speaker " + step.speaker() + " is not declared for speech in " + partName);
             }));
          parts.forEach((partName, actions) -> {
             for (int index = 0; index < actions.size(); index++) {
                Step step = actions.get(index);
-               if (step.type != Type.VAR_IF && step.type != Type.GOTO_ANCHOR) continue;
-               String[] targets = step.type == Type.GOTO_ANCHOR ? new String[] {step.text} :
-                  new String[] {step.arguments[1], step.arguments[2]};
+               if (step.type() != Type.VAR_IF && step.type() != Type.GOTO_ANCHOR) continue;
+               String[] targets = step.type() == Type.GOTO_ANCHOR ? new String[] {step.text()} :
+                  new String[] {step.argument(1), step.argument(2)};
                for (String anchor : targets) {
                   if (anchor.equals("final")) continue;
                   int found = -1;
                   for (int i = index + 1; i < actions.size(); i++) {
-                     if (actions.get(i).type == Type.ANCHOR && anchor.equals(actions.get(i).text)) {
+                     if (actions.get(i).type() == Type.ANCHOR && anchor.equals(actions.get(i).text())) {
                         found = i;
                         break;
                      }
@@ -1259,7 +1233,7 @@ public final class LuaStoryCompiler {
                   if (found < 0) throw new IllegalArgumentException("Forward anchor in " + partName + " is missing: " + anchor);
                   int end = anchor.equals("final") ? actions.size() : found;
                   for (int i = index + 1; i < end; i++) {
-                     Type skipped = actions.get(i).type;
+                     Type skipped = actions.get(i).type();
                      if (skipped == Type.PARALLEL_START || skipped == Type.PARALLEL_JOIN) {
                         throw new IllegalArgumentException("Jump would skip a parallel boundary in " + partName + ": " + anchor);
                      }
@@ -1267,9 +1241,7 @@ public final class LuaStoryCompiler {
                }
             }
          });
-         Map<String, List<Step>> frozen = new LinkedHashMap<>();
-         parts.forEach((name, actions) -> frozen.put(name, List.copyOf(actions)));
-         return new Definition(id, Map.copyOf(frozen), Map.copyOf(npcs));
+         return new LuaStoryPlan(id, parts, npcs);
       }
    }
 }
