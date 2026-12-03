@@ -511,5 +511,17 @@ if (providers.gradleProperty('engineOnly').isPresent()) {
     tasks.named('jar', Jar).configure {
         archiveClassifier = 'engine-only'
         oldMapMixins.each { exclude 'com/storyteam/storytelling/mixins/' + it.replace('.', '/') + '.class' }
+        // The engine profile does not discover old Java scripts or construct the
+        // old systems. Exclude these disconnected entry points and their inner
+        // classes. The shared entity registry/renderer still needs RiddleEntity.
+        [
+            'init/system/RiddlesST',
+            'script/instances/backs/mechanics/S100Riddles',
+            'system/riddles/RiddlesSystem',
+            'system/riddles/command/RiddlesSubCommand'
+        ].each { legacyClass ->
+            def path = 'com/storyteam/storytelling/' + legacyClass
+            exclude path + '.class', path + '$*.class'
+        }
     }
 }
