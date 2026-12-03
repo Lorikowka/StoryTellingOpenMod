@@ -62,10 +62,17 @@ JSON целиком заменяется встроенной палитрой. 
 варианта оставляет в мире переменную `responsive_choice = 6`. Повторите на
 масштабах GUI 1 и 2 в небольшом окне.
 
-### Story chat on a server
+### Сюжетный чат на сервере
 
-The history key (Y by default) opens the world's shared story archive in single-player
-and on dedicated Forge. Reopen it to see new lines. The screen requests a snapshot
-from the current server: up to 256 recent lines within the transfer limit. This
-does not delete older lines from the world save or include ordinary Minecraft chat.
-Use the same TellingEngine build on both sides.
+Клавиша истории (по умолчанию Y) открывает общий архив мира и в одиночке,
+и на выделенном Forge. Чтобы увидеть новые реплики, откройте экран заново.
+Он показывает до 256 последних реплик с учётом сетевого лимита. Более старые
+реплики не удаляются из сохранения. Обычный чат Minecraft в архив не входит.
+Для игры на сервере установите одну и ту же сборку TellingEngine на клиент и сервер.
+
+Ответ на Lua-выбор через кнопки или цифру в чате засчитывается только от игрока,
+которому показали окно. Обычные сообщения и `wait_chat` работают как раньше.
+
+Демонстрационная сцена `900259.lua` для двух игроков: оба могут открыть историю
+на Y, а активный ответ ожидается только от ведущего. При выборе второго маршрута
+в сохранении мира остаётся `pair_test_result = B`.

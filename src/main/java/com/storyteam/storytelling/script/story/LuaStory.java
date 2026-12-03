@@ -462,6 +462,7 @@ public final class LuaStory {
                private boolean chosen;
                private final LuaChoiceSession display = new LuaChoiceSession();
                private String[] displayedLabels;
+               private UUID displayedPlayer;
                private final int end = step.arguments().length - (step.type() == Type.NPC_CHOICE ? 1 : 0);
                private final NpcCameraFlightAction camera = step.type() == Type.NPC_CHOICE
                   ? new NpcCameraFlightAction(performer, characters.get(step.arguments()[end]), 40, 3.0, () -> chosen)
@@ -470,6 +471,7 @@ public final class LuaStory {
                private void closeScreen() {
                   UUID token = display.close();
                   displayedLabels = null;
+                  displayedPlayer = null;
                   if (token == null) return;
                   ServerPlayer player = ScriptUtils.getPlayer();
                   if (player != null) Network.sendTo(player, PacketLuaChoiceScreen.close(id, performer.getActionIndex(this), token));
@@ -496,6 +498,7 @@ public final class LuaStory {
                      if (visible(i)) labels[(i - 1) / stride()] = step.arguments()[i];
                   }
                   displayedLabels = labels;
+                  displayedPlayer = player.getUUID();
                   Network.sendTo(player, new PacketLuaChoiceScreen(id, performer.getActionIndex(this), display.open(),
                      step.arguments()[0], labels));
                   displayed = true;
@@ -508,8 +511,9 @@ public final class LuaStory {
                      index = selection.option();
                      if (!display.matches(selection.token()) || displayedLabels == null
                         || index < 1 || index > displayedLabels.length || displayedLabels[index - 1] == null) return;
-                  } else if (type == EventType.CHAT_MESSAGE_SENT) {
-                     try { index = Integer.parseInt(String.valueOf(event).trim()); }
+                  } else if (type == LuaScriptInstance.CHOICE_CHAT && event instanceof LuaScriptInstance.ChoiceChat chat) {
+                     if (!chat.sender().equals(displayedPlayer)) return;
+                     try { index = Integer.parseInt(chat.message().trim()); }
                      catch (NumberFormatException ignored) { return; }
                   } else return;
                   int offset = 1 + (index - 1) * stride();

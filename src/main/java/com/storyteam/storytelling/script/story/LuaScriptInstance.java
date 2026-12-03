@@ -2,6 +2,7 @@ package com.storyteam.storytelling.script.story;
 
 import com.storyteam.storytelling.api.SaveOnClose;
 import com.storyteam.storytelling.api.events.EventType;
+import com.storyteam.storytelling.api.itf.IStoryServer;
 import com.storyteam.storytelling.Storytelling;
 import com.storyteam.storytelling.script.ScriptInstance;
 import com.storyteam.storytelling.script.data.ScriptFlagStorage;
@@ -9,18 +10,29 @@ import com.storyteam.storytelling.script.performer.ScriptPerformer;
 import com.storyteam.storytelling.script.performer.action.PositionEntityAction;
 import com.storyteam.storytelling.script.performer.action.RemoveEntityAction;
 import com.storyteam.storytelling.script.performer.builder.ScriptPerformerBuilder;
+import com.storyteam.storytelling.util.ScriptUtils;
 import com.storyteam.storytelling.util.world.Location;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import org.zeith.hammerlib.api.io.NBTSerializable;
 
 /** One shared Java wrapper for all externally registered Lua stories. */
 @SaveOnClose
 public final class LuaScriptInstance extends ScriptInstance {
    record ScreenChoice(UUID token, int option) { }
+   record ChoiceChat(UUID sender, String message) { }
+   static final EventType<ChoiceChat> CHOICE_CHAT = new EventType<>("lua_choice_chat", ChoiceChat.class);
+
+   /** Leave general chat waits unchanged; only the current scene player may answer a choice. */
+   public static void postChoiceChat(IStoryServer server, ServerPlayer player, String message) {
+      if (player == ScriptUtils.getPlayer(player.server)) {
+         server.postStoryEvent(CHOICE_CHAT, new ChoiceChat(player.getUUID(), message));
+      }
+   }
    static final EventType<ScreenChoice> SCREEN_CHOICE = new EventType<>("lua_screen_choice", ScreenChoice.class);
 
    private final LuaStory story;

@@ -4,6 +4,7 @@ import com.storyteam.storytelling.api.data.EntityInteractionData;
 import com.storyteam.storytelling.api.events.EventType;
 import com.storyteam.storytelling.api.itf.IStoryEntity;
 import com.storyteam.storytelling.api.itf.IStoryServer;
+import com.storyteam.storytelling.script.story.LuaScriptInstance;
 import com.storyteam.storytelling.net.PacketKeyInputEvent;
 import com.storyteam.storytelling.net.PacketMouseInputEvent;
 import com.storyteam.storytelling.net.PacketSyncStoryEntity;
@@ -178,7 +179,10 @@ public class BaseHooks {
 
    @SubscribeEvent
    public static void onChatMessage(ServerChatEvent event) {
-      IStoryServer.get().postStoryEvent(EventType.CHAT_MESSAGE_SENT, event.getMessage().getString());
+      IStoryServer server = IStoryServer.get(event.getPlayer().server);
+      String message = event.getMessage().getString();
+      server.postStoryEvent(EventType.CHAT_MESSAGE_SENT, message);
+      LuaScriptInstance.postChoiceChat(server, event.getPlayer(), message);
    }
 
    @SubscribeEvent
