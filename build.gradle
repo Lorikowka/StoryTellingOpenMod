@@ -336,6 +336,58 @@ tasks.register('verifyNpcPortraits', JavaExec) {
     args file('run/ST/assets/models/fox.glb').absolutePath,
          file('run/ST/assets/models/reg.gltf').absolutePath
 }
+// Compile portable classes in their own Java project. Forge receives the same
+// class bytes both in development resources and inside the single mod JAR.
+evaluationDependsOn(':portable-core')
+def portableProject = project(':portable-core')
+def portableArchive = portableProject.tasks.named('jar', Jar)
+def portableJarFile = portableArchive.flatMap { it.archiveFile }
+sourceSets.main.java.exclude(portableProject.ext.portableSourcePaths)
+dependencies {
+    compileOnly files(portableJarFile)
+}
+tasks.named('compileJava', JavaCompile).configure { dependsOn portableArchive }
+tasks.named('processResources', ProcessResources).configure {
+    dependsOn portableArchive
+    from({ zipTree(portableJarFile.get().asFile) }) { include '**/*.class' }
+}
+
+// Keep the portable JAR out of the user's mods directory. The mod must have one
+// copy of every core class at its root, and no separate nested core JAR.
+def verifyPackedLuaCore = tasks.register('verifyPackedLuaCore') {
+    dependsOn tasks.named('jar'), portableArchive
+    def modJarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    inputs.files(modJarFile, portableJarFile, sourceSets.main.output.classesDirs)
+    doLast {
+        def expected = [] as Set
+        new java.util.jar.JarFile(portableJarFile.get().asFile).withCloseable { file ->
+            for (def entry : file.entries()) {
+                if (entry.name.endsWith('.class')) expected.add(entry.name)
+            }
+        }
+        def duplicateSourceOutput = expected.find { entry ->
+            sourceSets.main.output.classesDirs.files.any { directory -> new File(directory, entry).isFile() }
+        }
+        if (duplicateSourceOutput != null) {
+            throw new GradleException("The Forge compiler also produced a portable class: ${duplicateSourceOutput}; run clean build")
+        }
+        def counts = [:].withDefault { 0 }
+        new java.util.jar.JarFile(modJarFile.get().asFile).withCloseable { file ->
+            for (def entry : file.entries()) {
+                if (expected.contains(entry.name)) counts[entry.name]++
+                if (entry.name.endsWith('tellingengine-lua-core.jar')) {
+                    throw new GradleException("The portable core must not be a nested JAR: ${entry.name}")
+                }
+            }
+        }
+        if (expected.isEmpty() || expected.any { counts[it] != 1 }) {
+            throw new GradleException('The mod must contain exactly one copy of each portable Lua class')
+        }
+        logger.lifecycle("Mod JAR: one copy of each of ${expected.size()} portable Lua class files")
+    }
+}
+tasks.named('check') { dependsOn verifyPackedLuaCore }
+
 // Embed LuaJ classes in development resources as well as the production jar.
 // ForgeGradle launches runClient from source-set outputs rather than the shaded jar.
 tasks.named('processResources', ProcessResources).configure {

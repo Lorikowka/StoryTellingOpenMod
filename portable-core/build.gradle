@@ -3,6 +3,7 @@ plugins {
 }
 
 group = 'com.storyteam.tellingengine'
+base.archivesName = 'tellingengine-lua-core'
 
 repositories {
     mavenCentral()
@@ -20,6 +21,8 @@ def coreNames = [
     'LuaStoryModules', 'LuaStoryPaths', 'LuaStorySources', 'LuaVariableStore',
     'QuestJournal', 'QuestOperation', 'StoryFileWriter', 'StoryPackCatalog'
 ]
+// Reuse this exact list when excluding core sources from Forge's compiler.
+ext.portableSourcePaths = coreNames.collect { luaPackage + it + '.java' }.asImmutable()
 def standaloneTests = [
     'LuaBlockProjectStandaloneTest', 'LuaCheckpointStandaloneTest', 'LuaCompilerStandaloneTest',
     'LuaParallelBranchesStandaloneTest', 'LuaStorySourcesStandaloneTest',
@@ -29,7 +32,7 @@ def standaloneTests = [
 sourceSets {
     main.java {
         setSrcDirs(['../src/main/java'])
-        include coreNames.collect { luaPackage + it + '.java' }
+        include project.ext.portableSourcePaths
     }
     test {
         java {

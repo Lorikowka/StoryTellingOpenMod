@@ -12,3 +12,6 @@ pluginManagement {
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '0.7.0'
 }
+
+// The same Java-only build can also run independently with -p portable-core.
+include 'portable-core'
