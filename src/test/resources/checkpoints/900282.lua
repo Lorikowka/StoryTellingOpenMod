@@ -1,0 +1,7 @@
+story(900282)
+part("main")
+var_set("f8_contract_started", true, "world")
+wait_f8()
+var_set("f8_contract_first", true, "world")
+wait_f8()
+var_set("f8_contract_second", true, "world")
