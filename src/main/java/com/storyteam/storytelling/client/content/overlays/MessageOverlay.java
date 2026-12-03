@@ -66,7 +66,8 @@ public class MessageOverlay implements IGuiOverlay {
          MutableComponent speakerName = currentMessage.speakerName().copy();
          MutableComponent flavor = currentMessage.flavor().copy();
          MutableComponent message = currentMessage.message().copy();
-         MutableComponent comp = speakerName.append(flavor).append(Component.literal(":").withStyle(ChatFormatting.WHITE)).append(" ").append(message);
+         MutableComponent comp = Component.empty().append(speakerName).append(flavor)
+            .append(Component.literal(":").withStyle(ChatFormatting.WHITE)).append(" ").append(message);
          List<FormattedCharSequence> lines = gui.getFont().split(comp, MAXMESSAGEWIDTH);
          int width = currentMessage.getBoxWidth(lines, gui.getFont(), MAXMESSAGEWIDTH, ICON_SIZE, 3);
          int height = currentMessage.getBoxHeight(lines, gui.getFont(), MAXMESSAGEWIDTH, ICON_SIZE, 2);

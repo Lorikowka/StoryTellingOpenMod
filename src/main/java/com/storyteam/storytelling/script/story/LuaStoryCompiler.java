@@ -202,9 +202,12 @@ public final class LuaStoryCompiler {
                }
                builder.npc(key, nonempty(type), name);
             }
+            String nameColor = optionalNameColor(spec.get("name_color"));
+            if (nameColor != null) builder.npcNameColors.put(key, nameColor);
             LuaTable object = new LuaTable();
             object.set("key", LuaValue.valueOf(key));
             object.set("name", LuaValue.valueOf(name));
+            if (nameColor != null) object.set("name_color", LuaValue.valueOf(nameColor));
             bindNpcMethod(globals, object, key, "spawn", "npc_spawn");
             bindNpcMethod(globals, object, key, "move", "npc_move");
             bindNpcMethod(globals, object, key, "look", "npc_look");
@@ -256,7 +259,7 @@ public final class LuaStoryCompiler {
             }
             LuaTable template = args.arg(1).checktable();
             LuaTable spec = new LuaTable();
-            for (String field : new String[] {"model", "type", "name", "width", "height"}) {
+            for (String field : new String[] {"model", "type", "name", "width", "height", "name_color"}) {
                LuaValue value = template.get(field);
                if (!value.isnil()) spec.set(field, value);
             }
@@ -493,8 +496,14 @@ public final class LuaStoryCompiler {
             return NIL;
          }
       });
-      globals.set("speaker", new TwoArgFunction() {
-         @Override public LuaValue call(LuaValue id, LuaValue name) { builder.add(new Step(Type.SPEAKER, id.checkint(), name.checkjstring())); return NIL; }
+      globals.set("speaker", new VarArgFunction() {
+         @Override public Varargs invoke(Varargs args) {
+            if (args.narg() < 2 || args.narg() > 3) {
+               throw new IllegalArgumentException("speaker(id, name, [name_color]) expected");
+            }
+            builder.speaker(args.arg(1).checkint(), args.arg(2).checkjstring(), null, optionalNameColor(args.arg(3)));
+            return NIL;
+         }
       });
       globals.set("speaker_npc", new TwoArgFunction() {
          @Override public LuaValue call(LuaValue id, LuaValue key) {
@@ -718,6 +727,14 @@ public final class LuaStoryCompiler {
       return (int) number;
    }
 
+   private static String optionalNameColor(LuaValue value) {
+      if (value.isnil()) return null;
+      if (value.type() != LuaValue.TSTRING || !value.checkjstring().matches("#[0-9A-Fa-f]{6}")) {
+         throw new IllegalArgumentException("name_color must be a string in #RRGGBB format");
+      }
+      return value.checkjstring().toUpperCase(java.util.Locale.ROOT);
+   }
+
    private static String nonempty(LuaValue value) {
       String text = value.checkjstring();
       if (text.isBlank()) {
@@ -753,12 +770,18 @@ public final class LuaStoryCompiler {
       Step(Type type, int speaker, String text, PositionSpec position) {
          this(type, speaker, text, null, null, position);
       }
+
+      Integer speakerNameColor() {
+         return type == Type.SPEAKER && arguments != null && arguments.length > 1
+            ? Integer.parseInt(arguments[1].substring(1), 16) : null;
+      }
    }
 
    private static final class Builder {
       private final String label;
       private final Map<String, List<Step>> parts = new LinkedHashMap<>();
       private final Map<String, NpcSpec> npcs = new LinkedHashMap<>();
+      private final Map<String, String> npcNameColors = new LinkedHashMap<>();
       private final Set<String> anchors = new HashSet<>();
       private int id;
       private String currentPart;
@@ -1017,11 +1040,16 @@ public final class LuaStoryCompiler {
          add(new Step(type, 0, key, null, new String[] {result}, position));
       }
 
+      private void speaker(int id, String name, String icon, String nameColor) {
+         // Uncolored definitions keep exactly the original checkpoint argument shape.
+         add(new Step(Type.SPEAKER, id, name, null,
+            nameColor != null ? new String[] {icon, nameColor} : icon == null ? null : new String[] {icon}));
+      }
+
       private void speakerNpc(int id, String key) {
          NpcSpec spec = npcs.get(key);
          if (spec == null) throw new IllegalArgumentException("Unknown NPC for speaker_npc: " + key);
-         add(new Step(Type.SPEAKER, id, spec.name, null,
-            new String[] {spec.model == null ? "unknown" : "glb:" + spec.model}));
+         speaker(id, spec.name, spec.model == null ? "unknown" : "glb:" + spec.model, npcNameColors.get(key));
       }
 
       private void add(Step step) {

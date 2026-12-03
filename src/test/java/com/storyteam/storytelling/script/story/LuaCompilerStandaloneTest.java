@@ -32,6 +32,7 @@ public final class LuaCompilerStandaloneTest {
       } catch (IllegalArgumentException expected) {
          require(expected.getMessage().contains("rejected.lua"), "Compiler must retain the diagnostic filename");
       }
+      checkSpeakerColors();
       Path modules = Files.createTempDirectory("tellingengine-lua-compiler-");
       Path helper = modules.resolve("helper.lua");
       try {
@@ -42,6 +43,46 @@ public final class LuaCompilerStandaloneTest {
       } finally {
          Files.deleteIfExists(helper);
          Files.delete(modules);
+      }
+   }
+
+   private static void checkSpeakerColors() {
+      String script = """
+         story(8003)
+         local guide = npc{key="guide", name="Guide", model="guide.gltf", name_color="#a8c9ff"}
+         local helper = npc_instance({type="minecraft:villager", name="Helper", name_color="#F7B75D"}, "helper")
+         local villager = npc{key="villager", name="Villager", type="minecraft:villager"}
+         part("main")
+         guide:speaker(1)
+         speaker_npc(2, "helper")
+         villager:speaker(3)
+         speaker(4, "Narrator", "#cdb7f7")
+         speaker(5, "Plain")
+         speech(1, "The body stays plain.")
+         """;
+      var result = LuaStoryCompiler.compile(script, "8003.lua", null, id -> true, "example:local_npc");
+      var calls = result.parts().get("main");
+      require(calls.get(0).speakerNameColor() == 0xA8C9FF
+         && "glb:models/guide.gltf".equals(calls.get(0).arguments()[0]), "NPC portrait/color was not compiled");
+      require(calls.get(1).speakerNameColor() == 0xF7B75D, "Npc instance lost its template color");
+      require(calls.get(2).speakerNameColor() == null && calls.get(2).arguments().length == 1,
+         "Uncolored NPC checkpoint arguments changed");
+      require(calls.get(3).speakerNameColor() == 0xCDB7F7, "Speaker color was not compiled");
+      require(calls.get(4).speakerNameColor() == null && calls.get(4).arguments() == null,
+         "Uncolored speaker checkpoint arguments changed");
+      require(calls.get(5).speakerNameColor() == null && "The body stays plain.".equals(calls.get(5).text()),
+         "Name styling affected the speech body");
+      String fingerprint = LuaCheckpoint.fingerprint(result);
+      String uppercase = LuaCheckpoint.fingerprint(LuaStoryCompiler.compile(script.replace("#a8c9ff", "#A8C9FF"),
+         "8003.lua", null, id -> true, "example:local_npc"));
+      require(fingerprint.equals(uppercase), "Hex case should have the same checkpoint fingerprint");
+      for (String invalid : List.of("123", "'A8C9FF'", "'#0FF'", "'#A8C9FFAA'", "'#A8C9ZZ'", "false")) {
+         try {
+            LuaStoryCompiler.validate(script.replace("\"#a8c9ff\"", invalid), "bad-color.lua", id -> true, "example:local_npc");
+            throw new AssertionError("Invalid color accepted: " + invalid);
+         } catch (IllegalArgumentException expected) {
+            require(expected.getMessage().contains("#RRGGBB"), "The color diagnostic should show the expected format");
+         }
       }
    }
 

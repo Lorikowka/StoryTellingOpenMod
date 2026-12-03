@@ -169,7 +169,11 @@ public final class LuaStory {
                      .filter(npc -> npc.model() != null && npc.name().equals(step.text()))
                      .map(npc -> "glb:" + npc.model()).findFirst().orElse(null);
                }
-               if (icon == null) builder.thenSetSpeechEntity(step.speaker(), step.text());
+               Integer nameColor = step.speakerNameColor();
+               if (nameColor != null) {
+                  if (icon == null) builder.thenSetSpeechEntity(step.speaker(), step.text(), nameColor);
+                  else builder.thenSetSpeechEntity(step.speaker(), step.text(), nameColor, icon);
+               } else if (icon == null) builder.thenSetSpeechEntity(step.speaker(), step.text());
                else builder.thenSetSpeechEntity(step.speaker(), step.text(), icon);
             }
             case SPEECH -> builder.thenTimedSpeechMessage(step.speaker(), step.text(), 2);
