@@ -22,20 +22,23 @@ final class LuaStoryModules extends OneArgFunction {
 
    private final Path root;
    private final Globals globals;
+   private final LuaStoryCompiler.Budget budget;
    private final Map<String, LuaValue> loaded = new HashMap<>();
    private final Set<String> loading = new HashSet<>();
 
-   LuaStoryModules(Path root, Globals globals) {
+   LuaStoryModules(Path root, Globals globals, LuaStoryCompiler.Budget budget) {
       try {
          this.root = root.toRealPath();
       } catch (IOException e) {
          throw new IllegalArgumentException("Cannot open Lua module directory: " + root, e);
       }
       this.globals = globals;
+      this.budget = budget;
    }
 
    @Override
    public LuaValue call(LuaValue argument) {
+      budget.checkTime();
       String name = argument.checkjstring();
       if (name.length() > MAX_NAME_LENGTH || !name.matches(MODULE_NAME)) {
          throw new IllegalArgumentException("Invalid Lua module name: " + name);
@@ -66,7 +69,8 @@ final class LuaStoryModules extends OneArgFunction {
             if (source.length > MAX_BYTES) {
                throw new IllegalArgumentException("Lua module exceeds " + MAX_BYTES + " bytes: " + name);
             }
-            LuaValue result = globals.load(new String(source, StandardCharsets.UTF_8), file.toString()).call();
+            budget.chargeModule(source.length, name);
+            LuaValue result = budget.evaluate(globals, new String(source, StandardCharsets.UTF_8), file.toString());
             if (result.isnil()) result = LuaValue.TRUE;
             loaded.put(name, result);
             return result;

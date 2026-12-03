@@ -1,6 +1,7 @@
 package com.storyteam.storytelling.script.story;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,8 +37,13 @@ final class LuaStorySources {
    }
 
    Entry read(Path file) {
-      try {
-         return new Entry(file, compile(Files.readString(file, StandardCharsets.UTF_8), file.toString(), file.getParent()));
+      try (var input = Files.newInputStream(file)) {
+         byte[] bytes = input.readNBytes(LuaStoryCompiler.MAX_SOURCE_BYTES + 1);
+         if (bytes.length > LuaStoryCompiler.MAX_SOURCE_BYTES) {
+            throw new IllegalArgumentException("Lua story exceeds " + LuaStoryCompiler.MAX_SOURCE_BYTES + " bytes: " + file);
+         }
+         String source = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+         return new Entry(file, compile(source, file.toString(), file.getParent()));
       } catch (IOException error) {
          throw new IllegalStateException("Cannot read Lua story " + file, error);
       }

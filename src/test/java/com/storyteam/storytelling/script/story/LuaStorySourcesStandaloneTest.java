@@ -34,6 +34,15 @@ public final class LuaStorySourcesStandaloneTest {
          } catch (IllegalArgumentException expected) {
             require(expected.getMessage().contains("манифесте"), "Unexpected manifest rejection");
          }
+         Files.writeString(first, "story(900233)\npart('main')\nwait_f8()\n--" + " ".repeat(LuaStoryCompiler.MAX_SOURCE_BYTES));
+         try {
+            sources.readDiscovered(first);
+            throw new AssertionError("Oversized scenario accepted");
+         } catch (IllegalArgumentException expected) {
+            require(expected.getMessage().contains(first.toString()) && expected.getMessage().contains("bytes"),
+               "Size failure lost filename or explanation");
+         }
+         require(sources.readDiscovered(selected).id() == 900294, "Next file did not compile after size rejection");
       } finally {
          try (var files = Files.walk(root)) {
             for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);

@@ -1,6 +1,9 @@
 package com.storyteam.storytelling.script.story;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -11,6 +14,9 @@ import java.util.Set;
 import java.util.function.Predicate;
 import org.luaj.vm2.Globals;
 import org.luaj.vm2.LuaError;
+import org.luaj.vm2.LuaClosure;
+import org.luaj.vm2.LuaFunction;
+import org.luaj.vm2.lib.DebugLib;
 import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.LuaTable;
 import org.luaj.vm2.Varargs;
@@ -31,7 +37,98 @@ import org.luaj.vm2.lib.VarArgFunction;
 public final class LuaStoryCompiler {
    record Definition(int id, Map<String, List<Step>> parts, Map<String, NpcSpec> npcs) { }
 
+   static final int MAX_SOURCE_BYTES = 1024 * 1024;
+   private static final int MAX_MODULE_BYTES = 2 * 1024 * 1024;
+   private static final int MAX_INSTRUCTIONS = 1_000_000;
+   private static final int MAX_CALL_DEPTH = 96;
+   private static final long MAX_NANOS = TimeUnit.SECONDS.toNanos(2);
+
    private LuaStoryCompiler() { }
+
+   /** The installed hook is private to the host; scripts never receive the debug library. */
+   static final class Budget extends DebugLib {
+      private final LongSupplier clock;
+      private final long started;
+      private final long maxNanos;
+      private final int maxInstructions;
+      private final int maxModuleBytes;
+      private int instructions;
+      private int moduleBytes;
+      private int callDepth;
+      private String chunk;
+
+      Budget(int maxInstructions, long maxNanos, int maxModuleBytes, LongSupplier clock) {
+         if (maxInstructions < 1 || maxNanos < 1 || maxModuleBytes < 0) {
+            throw new IllegalArgumentException("Invalid Lua compilation budget");
+         }
+         this.maxInstructions = maxInstructions;
+         this.maxNanos = maxNanos;
+         this.maxModuleBytes = maxModuleBytes;
+         this.clock = clock;
+         this.started = clock.getAsLong();
+      }
+
+      void checkTime() {
+         if (clock.getAsLong() - started >= maxNanos) abort("time budget exceeded");
+      }
+
+      void chargeModule(int bytes, String name) {
+         if (bytes > maxModuleBytes - moduleBytes) {
+            abort("total module source budget exceeded while reading " + name);
+         }
+         moduleBytes += bytes;
+         checkTime();
+      }
+
+      LuaValue evaluate(Globals globals, String source, String label) {
+         String previous = chunk;
+         chunk = label;
+         try {
+            checkTime();
+            LuaValue code = globals.load(source, label);
+            checkTime();
+            LuaValue result = code.call();
+            checkTime();
+            return result;
+         } finally {
+            chunk = previous;
+         }
+      }
+
+      @Override public void onCall(LuaFunction function) {
+         super.onCall(function);
+         callDepth++;
+      }
+
+      @Override public void onCall(LuaClosure closure, Varargs args, LuaValue[] stack) {
+         super.onCall(closure, args, stack);
+         callDepth++;
+      }
+
+      @Override public void onReturn() {
+         callDepth--;
+         super.onReturn();
+      }
+
+      @Override public void onInstruction(int pc, Varargs args, int top) {
+         if (instructions >= maxInstructions) abort("instruction budget exceeded");
+         if (callDepth > MAX_CALL_DEPTH) abort("call depth limit exceeded");
+         // Check the deadline periodically and at chunk/module boundaries.
+         if ((instructions++ & 1023) == 0) checkTime();
+         super.onInstruction(pc, args, top);
+      }
+
+      private void abort(String reason) {
+         throw new BudgetExceeded("Lua " + reason + (chunk == null ? "" : " in " + chunk));
+      }
+   }
+
+   /** Private control flow only: Lua pcall catches Exception, so it cannot hide this abort. */
+   private static final class BudgetExceeded extends Error {
+      BudgetExceeded(String detail) {
+         super(detail, null, false, false);
+      }
+   }
 
    /** Validate editor input without creating a runtime story instance. */
    public static int validate(String source, String label, Predicate<String> validResourceId, String defaultNpcType) {
@@ -40,6 +137,15 @@ public final class LuaStoryCompiler {
 
    static Definition compile(String source, String label, Path moduleRoot,
                              Predicate<String> validResourceId, String defaultNpcType) {
+      return compile(source, label, moduleRoot, validResourceId, defaultNpcType,
+         new Budget(MAX_INSTRUCTIONS, MAX_NANOS, MAX_MODULE_BYTES, System::nanoTime));
+   }
+
+   static Definition compile(String source, String label, Path moduleRoot,
+                             Predicate<String> validResourceId, String defaultNpcType, Budget budget) {
+      if (source.length() > MAX_SOURCE_BYTES || source.getBytes(StandardCharsets.UTF_8).length > MAX_SOURCE_BYTES) {
+         throw new IllegalArgumentException("Invalid Lua story " + label + ": source exceeds 1 MiB");
+      }
       Builder builder = new Builder(label, validResourceId, defaultNpcType);
       Globals globals = new Globals();
       globals.load(new BaseLib());
@@ -49,7 +155,9 @@ public final class LuaStoryCompiler {
       globals.load(new MathLib());
       LoadState.install(globals);
       LuaC.install(globals);
-      globals.set("require", moduleRoot == null ? LuaValue.NIL : new LuaStoryModules(moduleRoot, globals));
+      globals.load(budget);
+      globals.set("debug", LuaValue.NIL);
+      globals.set("require", moduleRoot == null ? LuaValue.NIL : new LuaStoryModules(moduleRoot, globals, budget));
       globals.set("package", LuaValue.NIL);
       globals.set("dofile", LuaValue.NIL);
       globals.set("loadfile", LuaValue.NIL);
@@ -688,10 +796,12 @@ public final class LuaStoryCompiler {
          }
       });
       try {
-         globals.load(source, label).call();
+         budget.evaluate(globals, source, label);
          return builder.build();
-      } catch (LuaError | IllegalArgumentException e) {
+      } catch (LuaError | IllegalArgumentException | BudgetExceeded e) {
          throw new IllegalArgumentException("Invalid Lua story " + label + ": " + e.getMessage(), e);
+      } catch (StackOverflowError e) {
+         throw new IllegalArgumentException("Invalid Lua story " + label + ": Lua nesting/stack limit exceeded", e);
       }
    }
 
