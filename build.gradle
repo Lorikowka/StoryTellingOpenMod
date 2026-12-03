@@ -259,12 +259,37 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok:1.18.36'
 }
 
-// MixinExtras uses its binary library; duplicate recovered sources were removed.
-dependencies {
-    compileOnly files('gradle/mixinextras/MixinExtras-0.5.0-beta.5.jar')
+// Read upstream binaries from Maven Central rather than keeping copies in Git.
+def mixinExtrasVersion = '0.5.0-beta.5'
+configurations {
+    mixinExtrasCommon { canBeConsumed = false; transitive = false }
+    mixinExtrasForge { canBeConsumed = false; transitive = false }
 }
-tasks.named('processResources') {
+dependencies {
+    mixinExtrasCommon "io.github.llamalad7:mixinextras-common:${mixinExtrasVersion}"
+    mixinExtrasForge "io.github.llamalad7:mixinextras-forge:${mixinExtrasVersion}"
+    compileOnly files(configurations.mixinExtrasCommon)
+}
+def verifyPublishedMixinExtras = tasks.register('verifyPublishedMixinExtras') {
+    inputs.files(configurations.mixinExtrasCommon, configurations.mixinExtrasForge)
+    doLast {
+        def pinned = [
+            (configurations.mixinExtrasCommon.singleFile): '9e0ed168d335000eaa3cd84e3d51788a41c7e1a8f4d715b087476b79189d00cb',
+            (configurations.mixinExtrasForge.singleFile): 'b4aaae766c2d13afd3054874dd88906636380c8aa286a43c304d7f2b6681b719'
+        ]
+        pinned.each { artifact, digest ->
+            def actual = java.security.MessageDigest.getInstance('SHA-256').digest(artifact.bytes).encodeHex().toString()
+            if (actual != digest) throw new GradleException("Unexpected SHA-256 for ${artifact.name}")
+        }
+    }
+}
+tasks.named('compileJava', JavaCompile).configure { dependsOn verifyPublishedMixinExtras }
+tasks.named('processResources', ProcessResources).configure {
+    dependsOn verifyPublishedMixinExtras
     exclude 'META-INF/services/javax.annotation.processing.Processor'
+    // Keep Forge's existing Jar-in-Jar descriptor but copy the original published
+    // archive without unpacking or remapping its contents.
+    from(configurations.mixinExtrasForge) { into 'META-INF/jarjar' }
 }
 
 

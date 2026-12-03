@@ -24,6 +24,8 @@ ENGINE_ASSETS = {
       for name in ("bg", "button", "quest_task_line", "quests_current", "quests_completed", "quests_failed")},
 }
 ENGINE_MIXIN_CONFIG = "mixins.storytelling.json"
+UPSTREAM_MIXIN_EXTRAS = "META-INF/jarjar/mixinextras-forge-0.5.0-beta.5.jar"
+UPSTREAM_MIXIN_EXTRAS_SHA256 = "b4aaae766c2d13afd3054874dd88906636380c8aa286a43c304d7f2b6681b719"
 ENGINE_OLD_MAP_MIXINS = {
     "minecraft.BlockEntityLegacyIdMixin", "minecraft.DataPackLegacyIdMixin",
     "minecraft.InfestedBlockMixin", "minecraft.WaterlilyBlockMixin",
@@ -120,6 +122,10 @@ def audit(archive, approvals, include_project_code=False, engine_only=False):
     nested = {n for n in names if classify(n) == "nested-jar"}
     issues.extend(f"Undeclared embedded JAR: {n}" for n in sorted(nested - declared))
     issues.extend(f"Missing declared embedded JAR: {n}" for n in sorted(declared - nested))
+    if UPSTREAM_MIXIN_EXTRAS in nested and digest_file(archive, UPSTREAM_MIXIN_EXTRAS) != UPSTREAM_MIXIN_EXTRAS_SHA256:
+        issues.append("Embedded MixinExtras does not match the pinned upstream binary")
+    if engine_only and include_project_code and UPSTREAM_MIXIN_EXTRAS not in nested:
+        issues.append("Engine-only mod JAR is missing the pinned MixinExtras dependency")
 
     rows = []
     for name in sorted(names):

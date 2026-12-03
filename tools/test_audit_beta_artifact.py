@@ -5,10 +5,13 @@ from pathlib import Path
 import tempfile
 import unittest
 import warnings
+from unittest.mock import patch
 import zipfile
 from contextlib import redirect_stdout, redirect_stderr
 
-from audit_beta_artifact import ENGINE_ASSETS, ENGINE_MARKER, ENGINE_MIXIN_CONFIG, audit, load_approvals, main
+from audit_beta_artifact import (
+    ENGINE_ASSETS, ENGINE_MARKER, ENGINE_MIXIN_CONFIG, UPSTREAM_MIXIN_EXTRAS, audit, load_approvals, main,
+)
 
 
 ASSET = "assets/example/textures/a.png"
@@ -104,6 +107,18 @@ class AuditBetaArtifactTest(unittest.TestCase):
             _, issues = audit(archive, {})
             self.assertEqual(len(issues), 2)
             self.assertIn(f"Missing declared embedded JAR: {NESTED}", issues)
+
+    def test_mixinextras_hash_is_checked_independently_of_metadata_and_approvals(self):
+        manifest = {"jars": [{"path": UPSTREAM_MIXIN_EXTRAS}]}
+        make_jar(self.jar, [(ASSET, b"asset"), ("META-INF/jarjar/metadata.json", json.dumps(manifest)),
+                            (UPSTREAM_MIXIN_EXTRAS, b"different archive")])
+        with zipfile.ZipFile(self.jar) as archive:
+            _, issues = audit(archive, {})
+            self.assertIn("Embedded MixinExtras does not match the pinned upstream binary", issues)
+            fixture_hash = hashlib.sha256(b"different archive").hexdigest()
+            with patch("audit_beta_artifact.UPSTREAM_MIXIN_EXTRAS_SHA256", fixture_hash):
+                _, issues = audit(archive, {})
+                self.assertEqual(issues, [])
 
     def test_duplicate_untrusted_paths_fail(self):
         with warnings.catch_warnings():
