@@ -223,21 +223,39 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
 
+// Forge remaps these three external mods from a verified local cache. They are
+// compile/runtime dependencies, not embedded copies in the source or mod JAR.
+def forgeDependenciesDirectory = file(providers.gradleProperty('forgeDependencyPath')
+    .getOrElse('.gradle/tellingengine-mod-dependencies'))
+def forgeDependencies = new groovy.json.JsonSlurper().parse(file('forge-dependencies.json'))
+def forgeDependencyFiles = forgeDependencies.collectEntries { spec ->
+    [(spec.artifact): new File(forgeDependenciesDirectory, spec.file)]
+}
 repositories {
-    flatDir {
-        dir 'libs'
-    }
+    flatDir { dirs forgeDependenciesDirectory }
 }
 dependencies {
-    fileTree(include: ['HammerLib-*.jar', 'HammerAnimations-*.jar'], dir: 'libs').each { file ->
-        def fileNameWithoutDotJarExtension = file.name.substring(0, file.name.length() - 4)
-        def indexOfLastDash = fileNameWithoutDotJarExtension.lastIndexOf('-');
-        project.logger.warn("starting deobfuscating ${file.name}")
-        implementation fg.deobf("local_MDG_0:${fileNameWithoutDotJarExtension.substring(0, indexOfLastDash)}:${fileNameWithoutDotJarExtension.substring(indexOfLastDash + 1)}")
+    forgeDependencies.each { spec ->
+        def coordinate = "local_MDG_0:${spec.artifact}:${spec.version}"
+        if (spec.classifier) coordinate += ":${spec.classifier}"
+        implementation fg.deobf(coordinate)
     }
-    // glTF runtime for author supplied story NPC models.
-    implementation fg.deobf('local_MDG_0:gfbs_gltf:1.5.1:all')
 }
+def verifyForgeDependencies = tasks.register('verifyForgeDependencies') {
+    inputs.file('forge-dependencies.json')
+    inputs.files(forgeDependencyFiles.values())
+    doLast {
+        forgeDependencies.each { spec ->
+            def artifact = forgeDependencyFiles[spec.artifact]
+            if (!artifact.isFile() || java.nio.file.Files.isSymbolicLink(artifact.toPath())) {
+                throw new GradleException("Missing ${spec.file}; run python tools/fetch_forge_dependencies.py")
+            }
+            def hash = java.security.MessageDigest.getInstance('SHA-256').digest(artifact.bytes).encodeHex().toString()
+            if (hash != spec.sha256) throw new GradleException("Unexpected SHA-256 for ${spec.file}")
+        }
+    }
+}
+tasks.named('compileJava', JavaCompile).configure { dependsOn verifyForgeDependencies }
 
 apply plugin: 'idea'
 idea {
@@ -342,7 +360,8 @@ tasks.register('verifyLuaStories', JavaExec) {
          file('examples/story_scripts/900066.lua').absolutePath
 }
 tasks.register('extractGltfTestDependencies', Copy) {
-    from zipTree(file('libs/gfbs_gltf-1.5.1-all.jar'))
+    dependsOn verifyForgeDependencies
+    from({ zipTree(forgeDependencyFiles.gfbs_gltf) })
     include 'META-INF/jarjar/*.jar'
     eachFile { details -> details.path = details.name }
     includeEmptyDirs = false

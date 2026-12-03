@@ -59,3 +59,7 @@ CSV утверждений: `path,mode,blob_id,evidence`. Сверяются т�
 Сборка получает `io.github.llamalad7:mixinextras-common:0.5.0-beta.5` для компиляции и `io.github.llamalad7:mixinextras-forge:0.5.0-beta.5` для вложенного Forge JAR. Версия не менялась. Сверка SHA-256 обоих входных архивов выполняется перед компиляцией и упаковкой; постпроверка дополнительно сверяет вложенный архив с официальным Forge JAR и сверяет его наличие с метаданными Jar-in-Jar. Исходные двоичные копии MixinExtras больше не нужны.
 
 Источники: [release upstream](https://github.com/LlamaLad7/MixinExtras/releases/tag/0.5.0-beta.5), [Maven Central: common](https://repo.maven.apache.org/maven2/io/github/llamalad7/mixinextras-common/0.5.0-beta.5/), [Maven Central: Forge](https://repo.maven.apache.org/maven2/io/github/llamalad7/mixinextras-forge/0.5.0-beta.5/). Это проверка конкретной зависимости, не подтверждение прав на остальной проект.
+
+### Три внешних Forge-мода не входят в дерево проекта
+
+`forge-dependencies.json` фиксирует версии, публичные ссылки издателей и SHA-256 HammerLib, HammerAnimations и GFBS: glTF. `python3 tools/fetch_forge_dependencies.py` заполняет игнорируемый локальный кэш; сборка повторно проверяет SHA-256 до компиляции. При установке готовой сборки эти моды нужны отдельно. Старый каталог бинарников `libs/` больше не используется. Примеры Lua и проверки портретов берут данные из `examples/` и `src/test/resources/`, а не из `dist/` или локальной папки Minecraft `run/`.
