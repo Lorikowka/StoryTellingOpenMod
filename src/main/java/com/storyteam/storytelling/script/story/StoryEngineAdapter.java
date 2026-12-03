@@ -12,35 +12,11 @@ public final class StoryEngineAdapter {
    private StoryEngineAdapter() {
    }
 
-   public enum Operation {
-      ENSURE_QUEST("ensureQuest", 3),
-      EDIT_QUEST("editQuestDescription", 2),
-      ADD_TASK("addManualTask", 3),
-      ADD_SUBTASK("addManualSubtask", 4),
-      ADD_HIDDEN_SUBTASK("addHiddenSubtask", 4),
-      START_QUEST("startQuestAll", 1),
-      RESET_QUEST("resetQuestAll", 1),
-      COMPLETE_TASK("completeTaskAll", 2),
-      COMPLETE_SUBTASK("completeSubtaskAll", 3),
-      COMPLETE_QUEST("completeQuestAll", 1),
-      FAIL_QUEST("failQuestAll", 1),
-      NOTIFY("notify", 2),
-      SET_QUEST_SOURCE("setQuestSource", 2);
-
-      private final String method;
-      private final int argumentCount;
-
-      Operation(String method, int argumentCount) {
-         this.method = method;
-         this.argumentCount = argumentCount;
-      }
-   }
-
-   public static void invoke(Operation operation, String... arguments) {
+   public static void invoke(QuestOperation operation, String... arguments) {
       if (arguments.length != operation.argumentCount) {
          throw new IllegalArgumentException("Wrong number of arguments for " + operation.method);
       }
-      if (operation == Operation.NOTIFY) {
+      if (operation == QuestOperation.NOTIFY) {
          ServerPlayer player = ScriptUtils.getPlayer();
          if (player != null) Network.sendTo(player, new PacketStoryHud(false, arguments[0] + ": " + arguments[1], 100));
       } else {
@@ -55,7 +31,7 @@ public final class StoryEngineAdapter {
       }
    }
 
-   static String questNotification(Operation operation, String id,
+   static String questNotification(QuestOperation operation, String id,
                                    List<QuestJournal.Entry> before, List<QuestJournal.Entry> after) {
       QuestJournal.Entry previous = before.stream().filter(entry -> entry.id().equals(id)).findFirst().orElse(null);
       QuestJournal.Entry current = after.stream().filter(entry -> entry.id().equals(id)).findFirst().orElse(null);

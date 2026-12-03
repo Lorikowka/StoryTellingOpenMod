@@ -16,10 +16,10 @@ public final class QuestJournal {
 
    private final Map<String, Quest> quests = new LinkedHashMap<>();
 
-   public void apply(StoryEngineAdapter.Operation operation, String... args) {
-      if (operation == StoryEngineAdapter.Operation.NOTIFY) return;
+   public void apply(QuestOperation operation, String... args) {
+      if (operation == QuestOperation.NOTIFY) return;
       Quest quest = quests.get(args[0]);
-      if (operation == StoryEngineAdapter.Operation.ENSURE_QUEST) {
+      if (operation == QuestOperation.ENSURE_QUEST) {
          if (quest == null) quests.put(args[0], new Quest(args[0], args[1], args[2]));
          else { quest.title = args[1]; quest.description = args[2]; }
          return;
@@ -40,7 +40,7 @@ public final class QuestJournal {
             Task child = quest.tasks.computeIfAbsent(args[2], id -> new Task(id, args[3], parent.id));
             if (!child.parentId.equals(parent.id)) throw new IllegalArgumentException("Subtask ID already used: " + args[2]);
             child.title = args[3];
-            child.hidden = operation == StoryEngineAdapter.Operation.ADD_HIDDEN_SUBTASK;
+            child.hidden = operation == QuestOperation.ADD_HIDDEN_SUBTASK;
             if (newChild && quest.status == Status.ACTIVE) parent.done = false;
          }
          case START_QUEST -> {

@@ -23,6 +23,7 @@ import net.minecraft.network.chat.Component;
 public final class LuaStorySmokeTest {
    public static void main(String[] args) throws Exception {
       LuaBlockProjectStandaloneTest.main(new String[0]);
+      LuaCompilerStandaloneTest.main(new String[0]);
       checkSafeModules();
       checkStoryPacks();
       checkSpeechSpeakers();
@@ -205,19 +206,19 @@ public final class LuaStorySmokeTest {
          }
       }
       QuestJournal quests = new QuestJournal();
-      quests.apply(StoryEngineAdapter.Operation.ENSURE_QUEST, "test_quest", "Задание", "Описание");
-      quests.apply(StoryEngineAdapter.Operation.SET_QUEST_SOURCE, "test_quest", "Регир");
-      quests.apply(StoryEngineAdapter.Operation.ADD_TASK, "test_quest", "task", "Цель");
-      quests.apply(StoryEngineAdapter.Operation.START_QUEST, "test_quest");
+      quests.apply(QuestOperation.ENSURE_QUEST, "test_quest", "Задание", "Описание");
+      quests.apply(QuestOperation.SET_QUEST_SOURCE, "test_quest", "Регир");
+      quests.apply(QuestOperation.ADD_TASK, "test_quest", "task", "Цель");
+      quests.apply(QuestOperation.START_QUEST, "test_quest");
       var started = quests.snapshot();
       if (!"Задание «Задание» начато!".equals(StoryEngineAdapter.questNotification(
-         StoryEngineAdapter.Operation.START_QUEST, "test_quest", java.util.List.of(), started)))
+         QuestOperation.START_QUEST, "test_quest", java.util.List.of(), started)))
          throw new AssertionError("Quest start notification was not generated");
-      quests.apply(StoryEngineAdapter.Operation.COMPLETE_TASK, "test_quest", "task");
+      quests.apply(QuestOperation.COMPLETE_TASK, "test_quest", "task");
       var finished = quests.snapshot();
       if (!"Задание «Задание» завершено!".equals(StoryEngineAdapter.questNotification(
-         StoryEngineAdapter.Operation.COMPLETE_TASK, "test_quest", started, finished))
-         || StoryEngineAdapter.questNotification(StoryEngineAdapter.Operation.COMPLETE_TASK,
+         QuestOperation.COMPLETE_TASK, "test_quest", started, finished))
+         || StoryEngineAdapter.questNotification(QuestOperation.COMPLETE_TASK,
             "test_quest", finished, finished) != null)
          throw new AssertionError("Quest change notification repeated or had the wrong status");
       QuestJournal restoredQuests = new QuestJournal();
@@ -229,24 +230,24 @@ public final class LuaStorySmokeTest {
          || !journalEntries.get(0).source().equals("Регир")) {
          throw new AssertionError("Quest journal snapshot lost status or task progress");
       }
-      restoredQuests.apply(StoryEngineAdapter.Operation.COMPLETE_QUEST, "test_quest");
-      restoredQuests.apply(StoryEngineAdapter.Operation.START_QUEST, "test_quest");
+      restoredQuests.apply(QuestOperation.COMPLETE_QUEST, "test_quest");
+      restoredQuests.apply(QuestOperation.START_QUEST, "test_quest");
       var replay = restoredQuests.snapshot().get(0);
       if (replay.status() != QuestJournal.Status.ACTIVE || replay.tasks().get(0).done()) {
          throw new AssertionError("Restarting a quest did not clear completed progress");
       }
-      restoredQuests.apply(StoryEngineAdapter.Operation.FAIL_QUEST, "test_quest");
-      restoredQuests.apply(StoryEngineAdapter.Operation.START_QUEST, "test_quest");
+      restoredQuests.apply(QuestOperation.FAIL_QUEST, "test_quest");
+      restoredQuests.apply(QuestOperation.START_QUEST, "test_quest");
       if (restoredQuests.snapshot().get(0).status() != QuestJournal.Status.ACTIVE) {
          throw new AssertionError("Restarting a failed quest did not reactivate it");
       }
       QuestJournal nested = new QuestJournal();
-      nested.apply(StoryEngineAdapter.Operation.ENSURE_QUEST, "nested", "Встреча", "Описание");
-      nested.apply(StoryEngineAdapter.Operation.ADD_TASK, "nested", "prepare", "Подготовиться");
-      nested.apply(StoryEngineAdapter.Operation.ADD_SUBTASK, "nested", "prepare", "place", "Выбрать место");
-      nested.apply(StoryEngineAdapter.Operation.ADD_SUBTASK, "nested", "prepare", "time", "Назначить время");
-      nested.apply(StoryEngineAdapter.Operation.START_QUEST, "nested");
-      nested.apply(StoryEngineAdapter.Operation.COMPLETE_SUBTASK, "nested", "prepare", "place");
+      nested.apply(QuestOperation.ENSURE_QUEST, "nested", "Встреча", "Описание");
+      nested.apply(QuestOperation.ADD_TASK, "nested", "prepare", "Подготовиться");
+      nested.apply(QuestOperation.ADD_SUBTASK, "nested", "prepare", "place", "Выбрать место");
+      nested.apply(QuestOperation.ADD_SUBTASK, "nested", "prepare", "time", "Назначить время");
+      nested.apply(QuestOperation.START_QUEST, "nested");
+      nested.apply(QuestOperation.COMPLETE_SUBTASK, "nested", "prepare", "place");
       QuestJournal restoredNested = new QuestJournal();
       restoredNested.load(nested.save());
       var partial = restoredNested.snapshot().get(0).tasks();
@@ -254,22 +255,22 @@ public final class LuaStorySmokeTest {
          || !partial.get(1).done() || partial.get(2).done()) {
          throw new AssertionError("Subtask hierarchy or partial progress did not survive NBT");
       }
-      restoredNested.apply(StoryEngineAdapter.Operation.COMPLETE_SUBTASK, "nested", "prepare", "time");
+      restoredNested.apply(QuestOperation.COMPLETE_SUBTASK, "nested", "prepare", "time");
       if (!restoredNested.snapshot().get(0).tasks().get(0).done()
          || restoredNested.snapshot().get(0).status() != QuestJournal.Status.COMPLETED) {
          throw new AssertionError("Completing all subtasks did not complete their parent and quest");
       }
-      restoredNested.apply(StoryEngineAdapter.Operation.START_QUEST, "nested");
+      restoredNested.apply(QuestOperation.START_QUEST, "nested");
       if (restoredNested.snapshot().get(0).tasks().stream().anyMatch(QuestJournal.TaskEntry::done)) {
          throw new AssertionError("Restarting a quest did not reset subtasks");
       }
-      restoredNested.apply(StoryEngineAdapter.Operation.ADD_HIDDEN_SUBTASK,
+      restoredNested.apply(QuestOperation.ADD_HIDDEN_SUBTASK,
          "nested", "prepare", "secret", "Найти проход");
       if (restoredNested.snapshot().get(0).tasks().size() != 3) {
          throw new AssertionError("Unfinished hidden subtask was exposed in journal");
       }
-      restoredNested.apply(StoryEngineAdapter.Operation.COMPLETE_SUBTASK, "nested", "prepare", "place");
-      restoredNested.apply(StoryEngineAdapter.Operation.COMPLETE_SUBTASK, "nested", "prepare", "time");
+      restoredNested.apply(QuestOperation.COMPLETE_SUBTASK, "nested", "prepare", "place");
+      restoredNested.apply(QuestOperation.COMPLETE_SUBTASK, "nested", "prepare", "time");
       if (restoredNested.snapshot().get(0).status() != QuestJournal.Status.ACTIVE) {
          throw new AssertionError("Hidden subtask did not keep quest active");
       }
@@ -279,7 +280,7 @@ public final class LuaStorySmokeTest {
          || hiddenReloaded.snapshot().get(0).status() != QuestJournal.Status.ACTIVE) {
          throw new AssertionError("Hidden subtask was not preserved across world reload");
       }
-      hiddenReloaded.apply(StoryEngineAdapter.Operation.COMPLETE_SUBTASK, "nested", "prepare", "secret");
+      hiddenReloaded.apply(QuestOperation.COMPLETE_SUBTASK, "nested", "prepare", "secret");
       if (hiddenReloaded.snapshot().get(0).status() != QuestJournal.Status.COMPLETED
          || hiddenReloaded.snapshot().get(0).tasks().size() != 4) {
          throw new AssertionError("Revealed hidden subtask did not finish quest");
