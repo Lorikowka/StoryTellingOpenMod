@@ -1,0 +1,96 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'com.storyteam.tellingengine'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.luaj:luaj-jse:3.0.1'
+    implementation 'com.google.code.gson:gson:2.10.1'
+}
+
+// These are the only production inputs to this Forge-independent project.
+def luaPackage = 'com/storyteam/storytelling/script/story/'
+def coreNames = [
+    'LuaBlockProject', 'LuaCheckpoint', 'LuaParallelBranches', 'LuaStoryCompiler',
+    'LuaStoryModules', 'LuaStoryPaths', 'LuaStorySources', 'LuaVariableStore',
+    'QuestJournal', 'QuestOperation', 'StoryFileWriter', 'StoryPackCatalog'
+]
+def standaloneTests = [
+    'LuaBlockProjectStandaloneTest', 'LuaCheckpointStandaloneTest', 'LuaCompilerStandaloneTest',
+    'LuaParallelBranchesStandaloneTest', 'LuaStorySourcesStandaloneTest',
+    'LuaVariableStoreStandaloneTest', 'QuestJournalStandaloneTest'
+]
+
+sourceSets {
+    main.java {
+        setSrcDirs(['../src/main/java'])
+        include coreNames.collect { luaPackage + it + '.java' }
+    }
+    test {
+        java {
+            setSrcDirs(['../src/test/java'])
+            include standaloneTests.collect { luaPackage + it + '.java' }
+        }
+        resources {
+            setSrcDirs(['../src/test/resources'])
+            include 'checkpoints/900230.lua'
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+    options.compilerArgs.add('-implicit:none')
+}
+
+def coreJar = tasks.named('jar', Jar)
+coreJar.configure {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+// Execute tests against the JAR, not against the Minecraft project's classes.
+def testRuns = standaloneTests.collect { testClass ->
+    tasks.register("run${testClass}", JavaExec) {
+        dependsOn tasks.named('testClasses'), coreJar
+        classpath = files(coreJar.flatMap { it.archiveFile }) + sourceSets.test.output + configurations.testRuntimeClasspath
+        mainClass = luaPackage.replace('/', '.') + testClass
+    }
+}
+
+// These suites use Java main methods rather than a testing framework.
+tasks.named('test') { enabled = false }
+
+def verifyArchive = tasks.register('verifyPortableArchive') {
+    dependsOn coreJar
+    inputs.file(coreJar.flatMap { it.archiveFile })
+    doLast {
+        def expected = coreNames.collect { luaPackage + it } as Set
+        new java.util.jar.JarFile(coreJar.get().archiveFile.get().asFile).withCloseable { file ->
+            def actual = [] as Set
+            for (def entry : file.entries()) {
+                if (entry.isDirectory() || entry.name == 'META-INF/MANIFEST.MF') continue
+                if (!entry.name.endsWith('.class')) {
+                    throw new GradleException("Unexpected file in portable JAR: ${entry.name}")
+                }
+                def family = entry.name.substring(0, entry.name.length() - 6).split('\\$', 2)[0]
+                if (!expected.contains(family)) {
+                    throw new GradleException("Unexpected class in portable JAR: ${entry.name}")
+                }
+                if (!entry.name.contains('$')) actual.add(family)
+            }
+            if (actual != expected) {
+                throw new GradleException("Missing core classes: ${expected - actual}")
+            }
+            logger.lifecycle("Portable Lua JAR: ${actual.size()} allowed class families; no bundled dependencies")
+        }
+    }
+}
+
+tasks.named('check') { dependsOn verifyArchive, testRuns }
