@@ -42,7 +42,7 @@ public final class ChatLogScreen extends Screen {
          IStoryServer server = IStoryServer.get(minecraft.getSingleplayerServer());
          if (server != null) messages = server.getScriptEnv().getChatHistory();
       }
-      int textWidth = Math.max(12, panelWidth() - 60);
+      int textWidth = Math.max(1, panelWidth() - 24 - rowTextInset() - 5);
       List<Row> measured = new ArrayList<>(messages.size());
       totalHeight = 0;
       for (Message message : messages) {
@@ -53,7 +53,7 @@ public final class ChatLogScreen extends Screen {
          );
          List<FormattedCharSequence> body = font.split(message.message(), textWidth);
          int lines = name.size() + body.size();
-         int rowHeight = Math.max(ICON + 12, 12 + lines * font.lineHeight + 3);
+         int rowHeight = Math.max(iconSize() + 12, 12 + lines * font.lineHeight + 3);
          measured.add(new Row(message, name, body, rowHeight));
          totalHeight += rowHeight + GAP;
       }
@@ -61,8 +61,13 @@ public final class ChatLogScreen extends Screen {
       totalHeight = Math.max(0, totalHeight - GAP);
    }
 
-   private int panelWidth() { return Math.min(380, Math.max(64, width - 18)); }
-   private int panelHeight() { return Math.min(250, Math.max(80, height - 14)); }
+   private int panelWidth() { return Math.min(380, Math.max(1, width - 18)); }
+   private int panelHeight() { return Math.min(250, Math.max(1, height - 14)); }
+   private int iconSize() { return panelWidth() >= 150 ? ICON : 0; }
+   private int rowTextInset() { return iconSize() == 0 ? 6 : ICON + 13; }
+   private String fitLabel(Component text) {
+      return font.plainSubstrByWidth(text.getString(), Math.max(1, panelWidth() - 24));
+   }
    private int viewHeight() { return Math.max(1, panelHeight() - 57); }
    private int maxScroll() { return Math.max(0, totalHeight - viewHeight()); }
 
@@ -78,14 +83,14 @@ public final class ChatLogScreen extends Screen {
       drawSprite(graphics, StoryScreenTheme.Part.PANEL, PANEL, x, y, panelWidth(), panelHeight(), 64, 64);
       graphics.renderOutline(x, y, panelWidth(), panelHeight(), 0xFF455A70);
       graphics.fill(x + 1, y + 1, right - 1, y + 3, StoryGuiPalette.or(theme.palette.accent(), ACCENT));
-      graphics.drawString(font, title, x + 12, y + 11, StoryGuiPalette.or(theme.palette.title(), 0xF5E3C5));
-      graphics.drawString(font, Component.translatable("tellingengine.chat_history.subtitle"), x + 12, y + 22, StoryGuiPalette.or(theme.palette.muted(), MUTED), false);
+      graphics.drawString(font, fitLabel(title), x + 12, y + 11, StoryGuiPalette.or(theme.palette.title(), 0xF5E3C5));
+      graphics.drawString(font, fitLabel(Component.translatable("tellingengine.chat_history.subtitle")), x + 12, y + 22, StoryGuiPalette.or(theme.palette.muted(), MUTED), false);
       graphics.fill(x + 9, top - 2, right - 9, top - 1, 0xFF384A60);
       graphics.fill(x + 9, end + 4, right - 9, end + 5, 0xFF384A60);
-      graphics.drawCenteredString(font, Component.translatable("tellingengine.chat_history.footer"), width / 2, bottom - 13, StoryGuiPalette.or(theme.palette.muted(), MUTED));
+      graphics.drawCenteredString(font, fitLabel(Component.translatable("tellingengine.chat_history.footer")), width / 2, bottom - 13, StoryGuiPalette.or(theme.palette.muted(), MUTED));
 
       if (rows.isEmpty()) {
-         graphics.drawCenteredString(font, Component.translatable("tellingengine.chat_history.empty"),
+         graphics.drawCenteredString(font, fitLabel(Component.translatable("tellingengine.chat_history.empty")),
             width / 2, (top + end) / 2 - 4, StoryGuiPalette.or(theme.palette.text(), TEXT));
          return;
       }
@@ -116,19 +121,21 @@ public final class ChatLogScreen extends Screen {
       drawSprite(graphics, StoryScreenTheme.Part.ENTRY, ENTRY, x, y, width, row.height(), 48, 32);
       graphics.fill(x, y, x + 1, y + row.height(), 0xFF596F86);
       Message message = row.message();
-      int iconX = x + 6;
-      int iconY = y + 6;
-      drawSprite(graphics, StoryScreenTheme.Part.AVATAR, AVATAR, iconX, iconY, ICON, ICON, 24, 24);
-      if (!NpcPortraits.draw(graphics, message.speaker(), iconX + 1, iconY + 1, ICON - 2, 1F)) {
-         String icon = message.speaker();
-         if (icon.matches("[a-z0-9_./-]+") && !icon.contains("..")) {
-            ResourceLocation legacy = St.tx("gui/chat/" + icon);
-            if (minecraft.getResourceManager().getResource(legacy).isPresent()) {
-               EngineGuiTextures.blit(graphics, legacy, iconX + 1, iconY + 1, ICON - 2, ICON - 2, 20, 20);
+      if (iconSize() > 0) {
+         int iconX = x + 6;
+         int iconY = y + 6;
+         drawSprite(graphics, StoryScreenTheme.Part.AVATAR, AVATAR, iconX, iconY, ICON, ICON, 24, 24);
+         if (!NpcPortraits.draw(graphics, message.speaker(), iconX + 1, iconY + 1, ICON - 2, 1F)) {
+            String icon = message.speaker();
+            if (icon.matches("[a-z0-9_./-]+") && !icon.contains("..")) {
+               ResourceLocation legacy = St.tx("gui/chat/" + icon);
+               if (minecraft.getResourceManager().getResource(legacy).isPresent()) {
+                  EngineGuiTextures.blit(graphics, legacy, iconX + 1, iconY + 1, ICON - 2, ICON - 2, 20, 20);
+               }
             }
          }
       }
-      int textX = x + ICON + 13;
+      int textX = x + rowTextInset();
       int textY = y + 6;
       for (FormattedCharSequence line : row.name()) {
          graphics.drawString(font, line, textX, textY, NAME, false);
