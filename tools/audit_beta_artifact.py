@@ -13,6 +13,19 @@ import zipfile
 FIELDS = ("path", "sha256", "evidence")
 BUNDLED_EXTERNAL = ("org/zeith/", "org/lytharalab/gfbs/")
 PROJECT_CODE = "com/storyteam/storytelling/"
+ENGINE_ASSETS = {
+    "assets/tellingengine/lang/en_us.json",
+    "assets/tellingengine/lang/ru_ru.json",
+    "assets/tellingengine/models/item/script_reloader.json",
+    *{"assets/tellingengine/textures/gui/engine/dialog/" + name + ".png"
+      for name in ("dialog_shadow", "dialog_name", "answer_top", "answer_mid", "answer_bottom",
+                   "answer_top_selected", "answer_mid_selected", "answer_bottom_selected")},
+    *{"assets/tellingengine/textures/gui/engine/quests/" + name + ".png"
+      for name in ("bg", "button", "quest_task_line", "quests_current", "quests_completed", "quests_failed")},
+}
+ENGINE_MARKER = "META-INF/tellingengine-engine-only"
+ENGINE_SERVICES = {"META-INF/services/javax.script.ScriptEngineFactory"}
+
 
 
 def valid_name(name):
@@ -50,7 +63,7 @@ def classify(name):
     return None
 
 
-def audit(archive, approvals, include_project_code=False):
+def audit(archive, approvals, include_project_code=False, engine_only=False):
     objects = [entry.filename for entry in archive.infolist() if not entry.is_dir()]
     if any(not valid_name(x) for x in objects) or len(set(objects)) != len(objects):
         raise ValueError("Archive contains unsafe or duplicate file names")
@@ -60,6 +73,16 @@ def audit(archive, approvals, include_project_code=False):
         issues.append("Forge manifest META-INF/mods.toml is missing")
     if any(n.endswith(".class") and n.startswith(BUNDLED_EXTERNAL) for n in names):
         issues.append("External HammerLib/HammerAnimations/GFBS classes appear at the root of the mod JAR")
+
+    if engine_only:
+        if ENGINE_MARKER not in names:
+            issues.append("Engine-only profile marker is missing")
+        assets = {n for n in names if n.startswith(("assets/", "data/"))}
+        issues.extend(f"Unexpected engine-only resource: {n}" for n in sorted(assets - ENGINE_ASSETS))
+        issues.extend(f"Missing engine-only resource: {n}" for n in sorted(ENGINE_ASSETS - assets))
+        old_metadata = {n for n in names if n == "META-INF/coremods.json" or n.startswith("META-INF/coremods/")
+                        or n.startswith("META-INF/services/") and n not in ENGINE_SERVICES}
+        issues.extend(f"Unexpected engine-only startup metadata: {n}" for n in sorted(old_metadata))
 
     declared = set()
     metadata = "META-INF/jarjar/metadata.json"
@@ -103,11 +126,12 @@ def main(args=None):
     cli.add_argument("jar", type=Path)
     cli.add_argument("--approvals", type=Path, help="Reviewed CSV with path,sha256,evidence")
     cli.add_argument("--include-project-code", action="store_true", help="Also inventory and verify compiled project classes")
+    cli.add_argument("--engine-only", action="store_true", help="Require the engine-only marker and resource allowlist")
     cli.add_argument("--require-approved", action="store_true", help="Fail for unreviewed or modified entries")
     opt = cli.parse_args(args)
     try:
         with zipfile.ZipFile(opt.jar) as archive:
-            rows, issues = audit(archive, load_approvals(opt.approvals), opt.include_project_code)
+            rows, issues = audit(archive, load_approvals(opt.approvals), opt.include_project_code, opt.engine_only)
     except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as exc:
         cli.exit(2, f"{exc}\n")
     writer = csv.writer(sys.stdout, lineterminator="\n")

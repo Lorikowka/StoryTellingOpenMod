@@ -8,7 +8,7 @@ import warnings
 import zipfile
 from contextlib import redirect_stdout, redirect_stderr
 
-from audit_beta_artifact import audit, load_approvals, main
+from audit_beta_artifact import ENGINE_ASSETS, ENGINE_MARKER, audit, load_approvals, main
 
 
 ASSET = "assets/example/textures/a.png"
@@ -62,6 +62,22 @@ class AuditBetaArtifactTest(unittest.TestCase):
             with approvals.open("a", encoding="utf-8") as stream:
                 stream.write(f"{class_name},{class_digest},Verified compiled fixture\n")
             self.assertEqual(main(args + ["--include-project-code"]), 0)
+
+    def test_engine_profile_checks_resources_marker_and_legacy_startup_metadata(self):
+        valid = [(name, b"fixture") for name in ENGINE_ASSETS]
+        make_jar(self.jar, valid + [(ENGINE_MARKER, b"")])
+        with zipfile.ZipFile(self.jar) as archive:
+            _, issues = audit(archive, {}, engine_only=True)
+            self.assertEqual(issues, [])
+        make_jar(self.jar, valid[:-1] + [(ASSET, b"legacy"), ("META-INF/coremods/auto_names.js", b"legacy"),
+                                         ("META-INF/services/io.grpc.ServerProvider", b"legacy")])
+        with zipfile.ZipFile(self.jar) as archive:
+            _, issues = audit(archive, {}, engine_only=True)
+            self.assertIn("Engine-only profile marker is missing", issues)
+            self.assertIn(f"Unexpected engine-only resource: {ASSET}", issues)
+            self.assertIn("Unexpected engine-only startup metadata: META-INF/coremods/auto_names.js", issues)
+            self.assertIn("Unexpected engine-only startup metadata: META-INF/services/io.grpc.ServerProvider", issues)
+            self.assertTrue(any(i.startswith("Missing engine-only resource:") for i in issues))
 
     def test_jarjar_matches_archive(self):
         metadata = ("META-INF/jarjar/metadata.json", json.dumps({"jars": [{"path": NESTED}]}))
