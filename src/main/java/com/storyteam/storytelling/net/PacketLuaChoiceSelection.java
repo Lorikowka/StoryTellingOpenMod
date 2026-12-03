@@ -3,7 +3,6 @@ package com.storyteam.storytelling.net;
 import com.storyteam.storytelling.api.itf.IStoryServer;
 import com.storyteam.storytelling.script.ScriptInstance;
 import com.storyteam.storytelling.script.story.LuaScriptInstance;
-import com.storyteam.storytelling.util.ScriptUtils;
 import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,8 +43,8 @@ public class PacketLuaChoiceSelection implements IPacket {
 
    @Override public void serverExecute(PacketContext ctx) {
       ServerPlayer sender = ctx.getSender();
-      if (sender == null || sender != ScriptUtils.getPlayer() || option < 1 || option > 6) return;
+      if (sender == null || option < 1 || option > 6) return;
       ScriptInstance script = IStoryServer.get(sender.server).getScriptEnv().getScript(scriptId);
-      if (script instanceof LuaScriptInstance lua) lua.selectChoiceFromScreen(actionIndex, token, option);
+      if (script instanceof LuaScriptInstance lua) lua.selectChoiceFromScreen(sender.getUUID(), actionIndex, token, option);
    }
 }

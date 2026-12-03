@@ -10,7 +10,6 @@ import com.storyteam.storytelling.script.performer.ScriptPerformer;
 import com.storyteam.storytelling.script.performer.action.PositionEntityAction;
 import com.storyteam.storytelling.script.performer.action.RemoveEntityAction;
 import com.storyteam.storytelling.script.performer.builder.ScriptPerformerBuilder;
-import com.storyteam.storytelling.util.ScriptUtils;
 import com.storyteam.storytelling.util.world.Location;
 import java.util.HashMap;
 import java.util.List;
@@ -23,15 +22,13 @@ import org.zeith.hammerlib.api.io.NBTSerializable;
 /** One shared Java wrapper for all externally registered Lua stories. */
 @SaveOnClose
 public final class LuaScriptInstance extends ScriptInstance {
-   record ScreenChoice(UUID token, int option) { }
+   record ScreenChoice(UUID sender, UUID token, int option) { }
    record ChoiceChat(UUID sender, String message) { }
    static final EventType<ChoiceChat> CHOICE_CHAT = new EventType<>("lua_choice_chat", ChoiceChat.class);
 
    /** Leave general chat waits unchanged; only the current scene player may answer a choice. */
    public static void postChoiceChat(IStoryServer server, ServerPlayer player, String message) {
-      if (player == ScriptUtils.getPlayer(player.server)) {
-         server.postStoryEvent(CHOICE_CHAT, new ChoiceChat(player.getUUID(), message));
-      }
+      server.postStoryEvent(CHOICE_CHAT, new ChoiceChat(player.getUUID(), message));
    }
    static final EventType<ScreenChoice> SCREEN_CHOICE = new EventType<>("lua_screen_choice", ScreenChoice.class);
 
@@ -79,10 +76,10 @@ public final class LuaScriptInstance extends ScriptInstance {
    }
 
    /** Route a screen answer to the current main flow; the action checks its own display identity. */
-   public void selectChoiceFromScreen(int actionIndex, UUID token, int option) {
+   public void selectChoiceFromScreen(UUID sender, int actionIndex, UUID token, int option) {
       if (actionIndex >= 0 && actionIndex < mainFlow.getActionsAmount()
          && mainFlow.getActionIndex() == actionIndex && option >= 1 && option <= 6) {
-         mainFlow.getActions().get(actionIndex).handleEvent(SCREEN_CHOICE, new ScreenChoice(token, option));
+         mainFlow.getActions().get(actionIndex).handleEvent(SCREEN_CHOICE, new ScreenChoice(sender, token, option));
       }
    }
 

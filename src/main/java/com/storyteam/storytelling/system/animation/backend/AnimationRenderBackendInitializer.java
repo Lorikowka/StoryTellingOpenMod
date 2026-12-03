@@ -2,6 +2,8 @@ package com.storyteam.storytelling.system.animation.backend;
 
 import com.google.common.base.Suppliers;
 import com.storyteam.storytelling.Storytelling;
+import java.awt.AWTError;
+import java.awt.HeadlessException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Supplier;
@@ -20,8 +22,17 @@ public class AnimationRenderBackendInitializer {
    private static final Logger log = LoggerFactory.getLogger(AnimationRenderBackendInitializer.class);
    public static final boolean RENDER_BACKEND_ACTIVE;
    public static final Supplier<Path> STD_PATH = Suppliers.memoize(
-      () -> FileSystemView.getFileSystemView().getDefaultDirectory().toPath().resolve("My Games").resolve("Storytelling")
+      () -> defaultDirectory().resolve("My Games").resolve("Storytelling")
    );
+
+   private static Path defaultDirectory() {
+      try {
+         return FileSystemView.getFileSystemView().getDefaultDirectory().toPath();
+      } catch (AWTError | HeadlessException unavailable) {
+         // Dedicated servers can run with no desktop or a stale DISPLAY.
+         return Path.of(System.getProperty("user.home"));
+      }
+   }
 
    @SubscribeEvent
    public static void clientTick(ServerStartedEvent e) {

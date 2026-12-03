@@ -462,7 +462,9 @@ public final class LuaStory {
                private boolean chosen;
                private final LuaChoiceSession display = new LuaChoiceSession();
                private String[] displayedLabels;
-               private UUID displayedPlayer;
+               private UUID owner;
+               private ServerPlayer connectionPlayer;
+               private boolean cameraInterrupted;
                private final int end = step.arguments().length - (step.type() == Type.NPC_CHOICE ? 1 : 0);
                private final NpcCameraFlightAction camera = step.type() == Type.NPC_CHOICE
                   ? new NpcCameraFlightAction(performer, characters.get(step.arguments()[end]), 40, 3.0, () -> chosen)
@@ -471,16 +473,20 @@ public final class LuaStory {
                private void closeScreen() {
                   UUID token = display.close();
                   displayedLabels = null;
-                  displayedPlayer = null;
-                  if (token == null) return;
-                  ServerPlayer player = ScriptUtils.getPlayer();
-                  if (player != null) Network.sendTo(player, PacketLuaChoiceScreen.close(id, performer.getActionIndex(this), token));
+                  if (token != null && connectionPlayer != null && onlineOwner() == connectionPlayer) {
+                     Network.sendTo(connectionPlayer, PacketLuaChoiceScreen.close(id, performer.getActionIndex(this), token));
+                  }
                }
+
+               private ServerPlayer onlineOwner() {
+                  return owner == null ? null : script.env.server.toMinecraftServer().getPlayerList().getPlayer(owner);
+               }
+
                private int stride() { return step.type() == Type.CHOICE_IF ? 4 : 1; }
                private boolean visible(int offset) {
                   if (step.type() != Type.CHOICE_IF || step.arguments()[offset + 1].isEmpty()) return true;
                   String scope = step.arguments()[offset + 3];
-                  ServerPlayer player = ScriptUtils.getPlayer();
+                  ServerPlayer player = onlineOwner();
                   if (scope.equals("player") && player == null) return false;
                   String actual = scope.equals("script") ? script.getFlags().get("lua.var." + step.arguments()[offset + 1])
                      : script.env.getVariable(scope, step.arguments()[offset + 1], player);
@@ -489,30 +495,44 @@ public final class LuaStory {
 
                @Override public void tick() {
                   if (script.getFlags().has(marker())) chosen = true;
-                  if (camera != null && (!chosen || displayed)) camera.tick();
-                  if (chosen || displayed || camera != null && !camera.isHolding()) return;
-                  ServerPlayer player = ScriptUtils.getPlayer();
+                  if (owner == null && !chosen) {
+                     ServerPlayer first = ScriptUtils.getPlayer(script.env.server.toMinecraftServer());
+                     if (first != null) owner = first.getUUID();
+                  }
+                  ServerPlayer player = onlineOwner();
+                  if (connectionPlayer != null && connectionPlayer != player) {
+                     closeScreen();
+                     displayed = false;
+                     // The old cutscene belongs to a disconnected client. The
+                     // same choice can reopen without replaying the camera.
+                     if (camera != null) {
+                        camera.stop();
+                        cameraInterrupted = true;
+                     }
+                  }
+                  connectionPlayer = player;
                   if (player == null) return;
+                  if (camera != null && !cameraInterrupted && (!chosen || displayed)) camera.tick();
+                  if (chosen || displayed || camera != null && !cameraInterrupted && !camera.isHolding()) return;
                   String[] labels = new String[(end - 1) / stride()];
                   for (int i = 1; i < end; i += stride()) {
                      if (visible(i)) labels[(i - 1) / stride()] = step.arguments()[i];
                   }
                   displayedLabels = labels;
-                  displayedPlayer = player.getUUID();
                   Network.sendTo(player, new PacketLuaChoiceScreen(id, performer.getActionIndex(this), display.open(),
                      step.arguments()[0], labels));
                   displayed = true;
                }
 
                @Override public <T> void handleEvent(EventType<T> type, T event) {
-                  if (chosen || !displayed) return;
+                  if (chosen || !displayed || connectionPlayer == null || onlineOwner() != connectionPlayer) return;
                   int index;
                   if (type == LuaScriptInstance.SCREEN_CHOICE && event instanceof LuaScriptInstance.ScreenChoice selection) {
                      index = selection.option();
-                     if (!display.matches(selection.token()) || displayedLabels == null
+                     if (!selection.sender().equals(owner) || !display.matches(selection.token()) || displayedLabels == null
                         || index < 1 || index > displayedLabels.length || displayedLabels[index - 1] == null) return;
                   } else if (type == LuaScriptInstance.CHOICE_CHAT && event instanceof LuaScriptInstance.ChoiceChat chat) {
-                     if (!chat.sender().equals(displayedPlayer)) return;
+                     if (!chat.sender().equals(owner)) return;
                      try { index = Integer.parseInt(chat.message().trim()); }
                      catch (NumberFormatException ignored) { return; }
                   } else return;
@@ -524,7 +544,7 @@ public final class LuaStory {
                }
 
                @Override public boolean isDone() {
-                  return chosen && (camera == null || !displayed || camera.isDone());
+                  return chosen && (camera == null || cameraInterrupted || !displayed || camera.isDone());
                }
 
                @Override public HelpReportBuilder gatherHelpReport(HelpReportBuilder builder) {
@@ -537,7 +557,8 @@ public final class LuaStory {
                      }
                      return builder.append("В окне выбора нет доступных вариантов");
                   }
-                  if (camera != null && !camera.isHolding()) return builder.append("Ожидание камеры перед выбором");
+                  if (owner != null && onlineOwner() == null) return builder.append("Ожидание возвращения игрока");
+                  if (camera != null && !cameraInterrupted && !camera.isHolding()) return builder.append("Ожидание камеры перед выбором");
                   return builder.append("Ожидание открытия окна выбора");
                }
                @Override public void stop() {
@@ -548,6 +569,9 @@ public final class LuaStory {
                @Override public void reset() {
                   closeScreen();
                   if (camera != null) camera.reset();
+                  cameraInterrupted = false;
+                  owner = null;
+                  connectionPlayer = null;
                   displayed = false;
                   chosen = false;
                }
