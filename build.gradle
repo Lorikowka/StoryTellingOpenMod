@@ -323,7 +323,7 @@ tasks.register('verifyLuaStories', JavaExec) {
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.storyteam.storytelling.script.story.LuaStorySmokeTest'
-    args file('dist/story-pack-example/900001.lua').absolutePath,
+    args file('examples/story_scripts/900001.lua').absolutePath,
          file('examples/story_scripts/900032.lua').absolutePath,
          file('examples/story_scripts/900036.lua').absolutePath,
          file('examples/story_scripts/900037.lua').absolutePath,
@@ -358,8 +358,8 @@ tasks.register('verifyNpcPortraits', JavaExec) {
     dependsOn tasks.named('testClasses'), tasks.named('extractGltfTestDependencies')
     classpath = sourceSets.test.runtimeClasspath + fileTree(dir: 'build/gltf-jars', include: '*.jar')
     mainClass = 'com.storyteam.storytelling.script.story.npc.NpcPortraitSmokeTest'
-    args file('run/ST/assets/models/fox.glb').absolutePath,
-         file('run/ST/assets/models/reg.gltf').absolutePath
+    args file('src/test/resources/gltf/fox.glb').absolutePath,
+         file('src/test/resources/gltf/grouped-head.gltf').absolutePath
 }
 // Compile portable classes in their own Java project. Forge receives the same
 // class bytes both in development resources and inside the single mod JAR.

@@ -9,7 +9,7 @@
 На новой установке рабочая папка находится внутри папки игры выбранного профиля. Если там уже есть старая папка `ST/`, мод использует её вместо `TellingEngine/`; подставляйте `ST` в пути ниже.
 
 1. Запустите Minecraft с TellingEngine. Мод создаст `TellingEngine/scripts/`, `TellingEngine/logs/`, `TellingEngine/assets/models/` и `TellingEngine/assets/textures/`. При `gradlew runClient` папка игры обычно `run/`.
-2. Скопируйте пример `dist/story-pack-example/900001.lua` в `TellingEngine/scripts/` (или создайте свой файл через `/storyedit`). Зайдите в мир и введите `/script reload 900001.lua`, затем `/script start 900001`.
+2. Скопируйте пример `examples/story_scripts/900001.lua` в `TellingEngine/scripts/` (или создайте свой файл через `/storyedit`). Зайдите в мир и введите `/script reload 900001.lua`, затем `/script start 900001`.
 3. Когда появится подсказка, нажмите **F8**.
 
 Существующие файлы мод не перезаписывает. Для своего сценария скопируйте пример в `900002.lua`, измените первую строку на `story(900002)` и выполните `/script reload 900002.lua`. Запуск: `/script start 900002`.

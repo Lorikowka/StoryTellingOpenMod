@@ -6,3 +6,5 @@ Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox
 - glTF conversion: AsoboStudio and scurest, CC BY 4.0.
 
 The file is used only by the glTF decoder smoke test and is not packaged in the mod JAR.
+
+The separate `grouped-head.gltf` fixture is original to Telling Engine. It is a pair of planar meshes under one Head node and is used only by the portrait smoke test.
