@@ -11,6 +11,7 @@ import com.storyteam.storytelling.script.performer.action.RemoveEntityAction;
 import com.storyteam.storytelling.script.performer.builder.ScriptPerformerBuilder;
 import com.storyteam.storytelling.util.world.Location;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
@@ -86,6 +87,11 @@ public final class LuaScriptInstance extends ScriptInstance {
 
    public boolean hasStartedParallelBranches() {
       return parallelBranches.hasStarted();
+   }
+
+   /** Branch names for diagnostics, including completed branches. */
+   public List<String> startedParallelBranchNames() {
+      return parallelBranches.keys();
    }
 
    private ScriptPerformer createParallelBranch(String key) {

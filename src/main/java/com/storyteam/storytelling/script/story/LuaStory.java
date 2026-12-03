@@ -203,6 +203,9 @@ public final class LuaStory {
                   for (String key : step.arguments()) if (!lua.isParallelBranchDone(key)) return false;
                   return true;
                }
+               @Override public HelpReportBuilder gatherHelpReport(HelpReportBuilder builder) {
+                  return builder.append("Ожидание завершения параллельных веток");
+               }
             });
             case WAIT_CHAT -> builder.thenWaitChatMessage(step.text());
             case WAIT_FLAG -> builder.thenWaitForFlag(step.text());
@@ -518,6 +521,20 @@ public final class LuaStory {
 
                @Override public boolean isDone() {
                   return chosen && (camera == null || !displayed || camera.isDone());
+               }
+
+               @Override public HelpReportBuilder gatherHelpReport(HelpReportBuilder builder) {
+                  if (chosen) return builder.append("Ответ получен");
+                  if (displayed) {
+                     if (displayedLabels != null) {
+                        for (String label : displayedLabels) {
+                           if (label != null) return builder.append("Ожидание ответа игрока");
+                        }
+                     }
+                     return builder.append("В окне выбора нет доступных вариантов");
+                  }
+                  if (camera != null && !camera.isHolding()) return builder.append("Ожидание камеры перед выбором");
+                  return builder.append("Ожидание открытия окна выбора");
                }
                @Override public void stop() {
                   closeScreen();

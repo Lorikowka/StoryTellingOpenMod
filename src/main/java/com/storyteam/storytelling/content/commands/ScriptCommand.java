@@ -60,6 +60,35 @@ public class ScriptCommand {
       ((CommandSourceStack)ctx.getSource()).sendSuccess(Cast.constant(com), allowLogging);
    }
 
+   private static String describeAction(ScriptPerformer performer) {
+      int index = performer.getActionIndex();
+      if (index >= performer.getActionsAmount()) return "завершён";
+      String report = performer.getActions().get(index).gatherHelpReport(HelpReportBuilder.builder()).build();
+      return report.isEmpty() ? "нет подробностей о действии" : report;
+   }
+
+   private record ParallelStatus(String name, ScriptPerformer performer) {
+      boolean finished() { return performer == null || performer.isCompleted(); }
+   }
+
+   private static void describeParallel(CommandContext<CommandSourceStack> ctx, LuaScriptInstance lua) {
+      var branches = lua.startedParallelBranchNames().stream()
+         .map(name -> new ParallelStatus(name, lua.getParallelPerformer(name))).toList();
+      if (branches.isEmpty()) return;
+      var active = branches.stream().filter(branch -> !branch.finished()).toList();
+      sendSuccess(ctx, Component.literal("Параллельные ветки: активных " + active.size()
+         + ", завершённых " + (branches.size() - active.size())), false);
+      branches.stream().sorted(java.util.Comparator.comparing(ParallelStatus::finished)).limit(8).forEach(branch -> {
+         var flow = branch.performer();
+         String status = branch.finished() ? "завершена"
+            : "шаг " + flow.getActionIndex() + "/" + flow.getActionsAmount() + ", " + describeAction(flow);
+         sendSuccess(ctx, Component.literal("  " + branch.name() + ": " + status), false);
+      });
+      if (branches.size() > 8) {
+         sendSuccess(ctx, Component.literal("  Других веток: " + (branches.size() - 8)), false);
+      }
+   }
+
    public static void register(ICommand.ICommandRegistry dispatcher) {
       ScriptEnvironment env = dispatcher.getStoryServer().getScriptEnv();
       dispatcher.register(
@@ -773,11 +802,11 @@ public class ScriptCommand {
                return 0;
             }
             int index = main.getActionIndex();
-            String action = index < main.getActionsAmount()
-               ? main.getActions().get(index).gatherHelpReport(HelpReportBuilder.builder()).build() : "завершён";
-            if (action.isEmpty()) action = "Lua-действие";
+            String action = describeAction(main);
             sendSuccess(ctx, Component.literal("Сценарий " + id + ": шаг " + index + "/"
                + main.getActionsAmount() + ", якорь " + main.getStage() + ", действие " + action), false);
+            if (instance.isPaused()) sendSuccess(ctx, Component.literal("Сценарий на паузе."), false);
+            if (instance instanceof LuaScriptInstance lua) describeParallel(ctx, lua);
             instance.getFlags().getFlags().entrySet().stream()
                .filter(entry -> entry.getKey().startsWith("lua.var."))
                .sorted(java.util.Map.Entry.comparingByKey())

@@ -25,6 +25,8 @@ final class LuaParallelBranches {
 
    boolean hasStarted() { return !started.isEmpty(); }
 
+   List<String> keys() { return List.copyOf(started); }
+
    void requireStarted(String key) {
       if (!started.contains(key)) throw new IllegalArgumentException("Lua parallel branch was not started: " + key);
    }
