@@ -1,159 +1,165 @@
 package com.storyteam.storytelling.client.screen;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import com.storyteam.storytelling.St;
-import com.storyteam.storytelling.script.story.npc.NpcPortraits;
 import com.storyteam.storytelling.api.itf.IStoryServer;
 import com.storyteam.storytelling.client.content.overlays.Message;
-import com.storyteam.storytelling.script.story.ScriptEnvironment;
-import com.storyteam.storytelling.util.Color;
-import com.storyteam.storytelling.util.RenderTools;
-import com.storyteam.storytelling.util.RenderUtils;
+import com.storyteam.storytelling.script.story.npc.NpcPortraits;
+import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
-import org.zeith.hammerlib.client.utils.Scissors;
+import org.lwjgl.glfw.GLFW;
 
-public class ChatLogScreen extends Screen {
-   private static final int ICON_SIZE = 20;
-   private ScriptEnvironment environment;
-   public float ticker = 0.0F;
-   public int scrollOffset = 0;
-   public int sizeOffset = 0;
+public final class ChatLogScreen extends Screen {
+   private static final int ICON = 22;
+   private static final int GAP = 5;
+   private static final int NAME = 0xC6D9E7;
+   private static final int TEXT = 0xD6E3EB;
+   private static final int MUTED = 0x9FB2C4;
+   private static final int ACCENT = 0xFFBD935E;
+   private List<Message> messages = List.of();
+   private List<Row> rows = List.of();
+   private StoryChatTextures textures;
+   private int totalHeight;
+   private int scrollFromBottom;
+
+   private record Row(Message message, List<FormattedCharSequence> name, List<FormattedCharSequence> body, int height) { }
 
    public ChatLogScreen() {
-      super(Component.empty());
+      super(Component.translatable("tellingengine.chat_history.title"));
    }
 
-   protected void init() {
-      super.init();
-      IStoryServer storyServer = IStoryServer.get();
-      ScriptEnvironment env = storyServer.getScriptEnv();
-      this.environment = env;
-      Minecraft.getInstance().options.hideGui = true;
+   @Override protected void init() {
+      if (textures == null) {
+         textures = new StoryChatTextures(minecraft);
+         IStoryServer server = IStoryServer.get(minecraft.getSingleplayerServer());
+         if (server != null) messages = server.getScriptEnv().getChatHistory();
+      }
+      int textWidth = Math.max(12, panelWidth() - 60);
+      List<Row> measured = new ArrayList<>(messages.size());
+      totalHeight = 0;
+      for (Message message : messages) {
+         // Keep name and body in separate styled components so a name color
+         // (including old saved messages) cannot tint the dialogue.
+         List<FormattedCharSequence> name = font.split(
+            Component.empty().append(message.speakerName()).append(message.flavor()), textWidth
+         );
+         List<FormattedCharSequence> body = font.split(message.message(), textWidth);
+         int lines = name.size() + body.size();
+         int rowHeight = Math.max(ICON + 12, 12 + lines * font.lineHeight + 3);
+         measured.add(new Row(message, name, body, rowHeight));
+         totalHeight += rowHeight + GAP;
+      }
+      rows = List.copyOf(measured);
+      totalHeight = Math.max(0, totalHeight - GAP);
    }
 
-   public void render(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-      if (this.environment == null) {
-         this.onClose();
-      } else {
-         float resolution = 1.1043478F;
-         float bgX = (float)this.width / 2.0F - (float)this.height / 2.0F * resolution;
-         guiGraphics.pose().pushPose();
-         RenderSystem.setShaderTexture(0, St.id("textures/gui/chatlog/bg.png"));
-         RenderTools.blitWithBlend(
-            guiGraphics, bgX, 0.0F, 0.0F, 0.0F, (float)this.height * resolution, (float)this.height, (float)this.height * resolution, (float)this.height, 1.0F
-         );
-         guiGraphics.pose().popPose();
-         this.renderChat(guiGraphics, pPartialTick);
-         guiGraphics.pose().pushPose();
-         RenderSystem.setShaderTexture(0, St.id("textures/gui/chatlog/bgframe.png"));
-         RenderTools.blitWithBlend(
-            guiGraphics, bgX, 0.0F, 0.0F, 0.0F, (float)this.height * resolution, (float)this.height, (float)this.height * resolution, (float)this.height, 1.0F
-         );
-         guiGraphics.pose().popPose();
+   private int panelWidth() { return Math.min(380, Math.max(64, width - 18)); }
+   private int panelHeight() { return Math.min(250, Math.max(80, height - 14)); }
+   private int viewHeight() { return Math.max(1, panelHeight() - 57); }
+   private int maxScroll() { return Math.max(0, totalHeight - viewHeight()); }
+
+   @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+      renderBackground(graphics);
+      int x = (width - panelWidth()) / 2;
+      int y = (height - panelHeight()) / 2;
+      int right = x + panelWidth();
+      int bottom = y + panelHeight();
+      int top = y + 34;
+      int end = top + viewHeight();
+
+      textures.draw(graphics, StoryChatTextures.Part.PANEL, x, y, panelWidth(), panelHeight());
+      graphics.renderOutline(x, y, panelWidth(), panelHeight(), 0xFF455A70);
+      graphics.fill(x + 1, y + 1, right - 1, y + 3, ACCENT);
+      graphics.drawString(font, title, x + 12, y + 11, 0xF5E3C5);
+      graphics.drawString(font, Component.translatable("tellingengine.chat_history.subtitle"), x + 12, y + 22, MUTED, false);
+      graphics.fill(x + 9, top - 2, right - 9, top - 1, 0xFF384A60);
+      graphics.fill(x + 9, end + 4, right - 9, end + 5, 0xFF384A60);
+      graphics.drawCenteredString(font, Component.translatable("tellingengine.chat_history.footer"), width / 2, bottom - 13, MUTED);
+
+      if (rows.isEmpty()) {
+         graphics.drawCenteredString(font, Component.translatable("tellingengine.chat_history.empty"),
+            width / 2, (top + end) / 2 - 4, TEXT);
+         return;
+      }
+
+      int maximum = maxScroll();
+      scrollFromBottom = Mth.clamp(scrollFromBottom, 0, maximum);
+      int drawY = top - maximum + scrollFromBottom;
+      graphics.enableScissor(x + 8, top, right - 8, end);
+      try {
+         for (Row row : rows) {
+            if (drawY + row.height() > top && drawY < end) drawRow(graphics, row, x + 9, drawY, panelWidth() - 24);
+            drawY += row.height() + GAP;
+            if (drawY >= end) break;
+         }
+      } finally {
+         graphics.disableScissor();
+      }
+      if (maximum > 0) {
+         int trackX = right - 11;
+         int thumb = Math.max(6, viewHeight() * viewHeight() / totalHeight);
+         int thumbY = top + (viewHeight() - thumb) * (maximum - scrollFromBottom) / maximum;
+         graphics.fill(trackX, top, trackX + 2, end, 0xFF324055);
+         graphics.fill(trackX, thumbY, trackX + 2, thumbY + thumb, ACCENT);
       }
    }
 
-   public void renderChat(GuiGraphics guiGraphics, float pPartialTick) {
-      List<Message> list = this.environment.getChatHistory();
-      this.ticker += pPartialTick;
-      int index = 0;
-      this.scrollOffset = Mth.clamp(this.scrollOffset, -6, this.sizeOffset + (int)((float)this.height * 0.075F) + 6);
-      int yOffset = this.scrollOffset - this.sizeOffset;
-      this.sizeOffset = -this.height + (int)((float)this.height * 0.048F) + 6;
-
-      for (Message message : list) {
-         float BLACKBOXALPHA = 0.7F;
-         int MAXMESSAGEWIDTH = Math.round((float)Minecraft.getInstance().getWindow().getGuiScaledWidth() * 0.47F);
-         int VERTICLAMARGINS = 2;
-         int HORIZONTALMARGINS = 3;
-         MutableComponent speakerName = message.speakerName().copy();
-         MutableComponent flavor = message.flavor().copy();
-         MutableComponent text = message.message().copy();
-         MutableComponent comp = speakerName.append(flavor).append(Component.literal(":").withStyle(ChatFormatting.WHITE)).append(" ").append(text);
-         Font font = Minecraft.getInstance().font;
-         List<FormattedCharSequence> lines = font.split(comp, MAXMESSAGEWIDTH);
-         int width = message.getBoxWidth(lines, font, MAXMESSAGEWIDTH, ICON_SIZE, 3);
-         int height = message.getBoxHeight(lines, font, MAXMESSAGEWIDTH, ICON_SIZE, 2);
-         int x = Minecraft.getInstance().getWindow().getGuiScaledWidth() / 2 - width / 2;
-         int y = yOffset;
-         guiGraphics.pose().pushPose();
-         Scissors.begin(this.width / 2 - width / 2, (int)((float)this.height * 0.075F), width, (int)((float)this.height * 0.905F));
-         float alpha = this.getAlpha(index * (30 / list.size()));
-         Matrix4f m = guiGraphics.pose().last().pose();
-         BufferBuilder vertex = Tesselator.getInstance().getBuilder();
-         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-         RenderSystem.enableBlend();
-         vertex.begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-         vertex.vertex(m, (float)x, (float)(yOffset + height), 0.0F).color(0.0F, 0.0F, 0.0F, alpha * 0.7F).endVertex();
-         vertex.vertex(m, (float)(x + width), (float)(yOffset + height), 0.0F).color(0.0F, 0.0F, 0.0F, alpha * 0.7F).endVertex();
-         vertex.vertex(m, (float)(x + width), (float)yOffset, 0.0F).color(0.0F, 0.0F, 0.0F, alpha * 0.7F).endVertex();
-         vertex.vertex(m, (float)x, (float)yOffset, 0.0F).color(0.0F, 0.0F, 0.0F, alpha * 0.7F).endVertex();
-         BufferUploader.drawWithShader(vertex.end());
-
-         for (int i = 0; i < lines.size(); i++) {
-            RenderUtils.drawString(
-               guiGraphics,
-               font,
-               lines.get(i),
-               x + ICON_SIZE + 6,
-               y + height / 2 - 9 * lines.size() / 2 + 9 * i + 2 - 9 / 4,
-               new Color(1.0F, 1.0F, 1.0F, alpha).getRGB()
-            );
+   private void drawRow(GuiGraphics graphics, Row row, int x, int y, int width) {
+      textures.draw(graphics, StoryChatTextures.Part.ENTRY, x, y, width, row.height());
+      graphics.fill(x, y, x + 1, y + row.height(), 0xFF596F86);
+      Message message = row.message();
+      int iconX = x + 6;
+      int iconY = y + 6;
+      textures.draw(graphics, StoryChatTextures.Part.AVATAR, iconX, iconY, ICON, ICON);
+      if (!NpcPortraits.draw(graphics, message.speaker(), iconX + 1, iconY + 1, ICON - 2, 1F)) {
+         String icon = message.speaker();
+         if (icon.matches("[a-z0-9_./-]+") && !icon.contains("..")) {
+            ResourceLocation legacy = St.tx("gui/chat/" + icon + ".png");
+            if (minecraft.getResourceManager().getResource(legacy).isPresent()) {
+               EngineGuiTextures.blit(graphics, legacy, iconX + 1, iconY + 1, ICON - 2, ICON - 2, 20, 20);
+            }
          }
-
-         guiGraphics.pose().popPose();
-         guiGraphics.pose().pushPose();
-         RenderSystem.enableBlend();
-         if (!NpcPortraits.draw(guiGraphics, message.speaker(), x + 3, y + height / 2 - ICON_SIZE / 2, ICON_SIZE, alpha)) {
-            String icon = message.speaker().startsWith("glb:") ? "unknown" : message.speaker();
-            ResourceLocation iconRL = St.id("textures/gui/chat/" + icon + ".png");
-            RenderSystem.setShaderTexture(0, iconRL);
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-            guiGraphics.blit(iconRL, x + 3, y + height / 2 - ICON_SIZE / 2, 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, 20, 20);
-         }
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderSystem.disableBlend();
-         Scissors.end();
-         guiGraphics.pose().popPose();
-         index++;
-         yOffset += height + 5;
-         this.sizeOffset += height + 5;
+      }
+      int textX = x + ICON + 13;
+      int textY = y + 6;
+      for (FormattedCharSequence line : row.name()) {
+         graphics.drawString(font, line, textX, textY, NAME, false);
+         textY += font.lineHeight;
+      }
+      textY += 3;
+      for (FormattedCharSequence line : row.body()) {
+         graphics.drawString(font, line, textX, textY, TEXT, false);
+         textY += font.lineHeight;
       }
    }
 
-   private float getAlpha(int delay) {
-      return this.ticker < (float)(10 + delay) ? this.ticker / (float)(10 + delay) : 1.0F;
-   }
-
-   public void onClose() {
-      super.onClose();
-      Minecraft.getInstance().options.hideGui = false;
-   }
-
-   public boolean mouseScrolled(double pMouseX, double pMouseY, double pDelta) {
-      this.scrollOffset = Mth.clamp((int)((double)this.scrollOffset + pDelta * 16.0), -6, this.sizeOffset + (int)((float)this.height * 0.075F) + 6);
-      return super.mouseScrolled(pMouseX, pMouseY, pDelta);
-   }
-
-   public boolean isPauseScreen() {
+   @Override public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+      if (maxScroll() == 0) return super.mouseScrolled(mouseX, mouseY, delta);
+      scrollFromBottom = Mth.clamp(scrollFromBottom + (int)Math.round(delta * 22), 0, maxScroll());
       return true;
    }
+
+   @Override public boolean keyPressed(int key, int scanCode, int modifiers) {
+      switch (key) {
+         case GLFW.GLFW_KEY_HOME -> scrollFromBottom = maxScroll();
+         case GLFW.GLFW_KEY_END -> scrollFromBottom = 0;
+         case GLFW.GLFW_KEY_PAGE_UP -> scrollFromBottom = Math.min(maxScroll(), scrollFromBottom + viewHeight());
+         case GLFW.GLFW_KEY_PAGE_DOWN -> scrollFromBottom = Math.max(0, scrollFromBottom - viewHeight());
+         default -> { return super.keyPressed(key, scanCode, modifiers); }
+      }
+      return true;
+   }
+
+   @Override public void removed() {
+      if (textures != null) textures.close();
+      textures = null;
+      super.removed();
+   }
+
+   @Override public boolean isPauseScreen() { return true; }
 }

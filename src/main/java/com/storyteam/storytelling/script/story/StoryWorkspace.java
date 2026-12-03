@@ -25,11 +25,17 @@ public final class StoryWorkspace {
       return root().resolve("assets");
    }
 
+   /** The public GUI override folder stays fixed even for profiles using legacy ST scripts. */
+   public static Path guiAssets() {
+      return FMLPaths.GAMEDIR.get().resolve("TellingEngine/assets/gui");
+   }
+
    public static void initialize() throws IOException {
       Files.createDirectories(scripts());
       Files.createDirectories(root().resolve("logs"));
       Files.createDirectories(assets().resolve("models"));
       Files.createDirectories(assets().resolve("textures"));
+      Files.createDirectories(guiAssets());
       // Older versions used config/storytelling/stories. Keep user edits when upgrading.
       Path oldScripts = FMLPaths.CONFIGDIR.get().resolve("storytelling/stories");
       Path migrationMarker = root().resolve(".scripts_migrated");
