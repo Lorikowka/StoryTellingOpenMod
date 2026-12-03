@@ -1,0 +1,5 @@
+story(900283)
+part("main")
+var_set("chat_contract_started", true, "world")
+wait_chat("READY")
+var_set("chat_contract_finished", true, "world")

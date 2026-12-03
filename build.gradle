@@ -564,3 +564,10 @@ tasks.register('verifyF8PressActionCheckpoint', JavaExec) {
     mainClass = 'com.storyteam.storytelling.script.performer.action.F8PressActionCheckpointTest'
 }
 tasks.named('check') { dependsOn tasks.named('verifyF8PressActionCheckpoint') }
+
+tasks.register('verifyChatWaitCheckpoint', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.storyteam.storytelling.script.performer.action.ChatWaitCheckpointTest'
+}
+tasks.named('check') { dependsOn tasks.named('verifyChatWaitCheckpoint') }
