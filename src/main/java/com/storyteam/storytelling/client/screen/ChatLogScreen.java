@@ -133,7 +133,9 @@ public final class ChatLogScreen extends Screen {
       graphics.enableScissor(listLeft, top, listRight, end);
       try {
          for (Row row : rows) {
-            if (drawY + row.height() > top && drawY < end) drawRow(graphics, row, listLeft, drawY);
+            if (drawY + row.height() > top && drawY < end) {
+               drawRow(graphics, row, listLeft + layout.centeredRowOffset(row.width()), drawY);
+            }
             drawY += row.height() + GAP;
             if (drawY >= end) break;
          }

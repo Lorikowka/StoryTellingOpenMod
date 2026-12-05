@@ -16,13 +16,18 @@ public final class StoryHistoryLayoutTest {
             require(fit.listWidth() <= fit.bodyWidth(), "List escaped background");
             for (int indent : new int[] {3, 26}) {
                require(fit.textWidth(indent) > 0, "No width for wrapping");
-               require(fit.rowWidth(indent, 0) <= fit.listWidth()
-                     && fit.rowWidth(indent, 1000) <= fit.listWidth(), "Row backing overlaps clipping");
+               for (int measured : new int[] {0, 42, 170, 1000}) {
+                  int row = fit.rowWidth(indent, measured);
+                  int left = fit.centeredRowOffset(row);
+                  int right = fit.listWidth() - row - left;
+                  require(left >= 0 && right >= 0 && Math.abs(left - right) <= 1,
+                     "Row must be centered inside its clipping region");
+               }
             }
          }
       }
       require(layout.rowWidth(26, 42) < layout.rowWidth(26, 170), "Backings should fit their text");
-      System.out.println("Story history: centered, non-overlapping bands; narrower body and bounded row backings");
+      System.out.println("Story history: centered, non-overlapping bands; narrower body and individually centered row backings");
    }
 
    private static void require(boolean valid, String reason) {

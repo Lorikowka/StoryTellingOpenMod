@@ -19,6 +19,7 @@ record StoryHistoryLayout(int width, int height, int header, int footer, int bod
    int bodyHeight() { return height - header - footer; }
    int listInset() { return bodyInset + bodyPadding; }
    int listWidth() { return width - 2 * listInset(); }
+   int centeredRowOffset(int rowWidth) { return (listWidth() - rowWidth) / 2; }
    int textWidth(int textInset) { return Math.max(1, listWidth() - textInset - 9); }
    int rowWidth(int textInset, int measuredTextWidth) {
       return Math.min(Math.max(1, listWidth() - 3), textInset + measuredTextWidth + 5);
