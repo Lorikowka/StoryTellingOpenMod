@@ -602,3 +602,10 @@ tasks.register('verifyLocalGuiTextures', JavaExec) {
     mainClass = 'com.storyteam.storytelling.client.gui.GuiTextureFilesSmokeTest'
 }
 tasks.named('check') { dependsOn tasks.named('verifyLocalGuiTextures') }
+
+tasks.register('verifyStoryDialogue', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.storyteam.storytelling.client.content.overlays.StoryDialogueTest'
+}
+tasks.named('check') { dependsOn tasks.named('verifyStoryDialogue') }

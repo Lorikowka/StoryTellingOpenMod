@@ -1,25 +1,18 @@
 package com.storyteam.storytelling.client.content.overlays;
 
-import com.storyteam.storytelling.EngineProfile;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
-import com.storyteam.storytelling.St;
-import com.storyteam.storytelling.script.story.npc.NpcPortraits;
 import com.storyteam.storytelling.system._core.st_cutscene.ClientsideCutsceneHandler;
 import com.storyteam.storytelling.util.Color;
 import com.storyteam.storytelling.util.RenderUtils;
 import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
@@ -36,7 +29,7 @@ public class MessageOverlay implements IGuiOverlay {
    public static Message currentMessage = null;
    public static int ticker;
    public static boolean SV = false;
-   private static final int ICON_SIZE = 20;
+   private static final int ICON_SIZE = StoryDialogue.PORTRAIT_SIZE;
    private static final float BLACKBOXALPHA = 0.5F;
    private static final int VERTICLAMARGINS = 2;
    private static final int HORIZONTALMARGINS = 3;
@@ -63,12 +56,7 @@ public class MessageOverlay implements IGuiOverlay {
          RenderSystem.enableBlend();
          vertex.begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
          int MAXMESSAGEWIDTH = Math.round((float)Minecraft.getInstance().getWindow().getGuiScaledWidth() * 0.6F);
-         MutableComponent speakerName = currentMessage.speakerName().copy();
-         MutableComponent flavor = currentMessage.flavor().copy();
-         MutableComponent message = currentMessage.message().copy();
-         MutableComponent comp = Component.empty().append(speakerName).append(flavor)
-            .append(Component.literal(":").withStyle(ChatFormatting.WHITE)).append(" ").append(message);
-         List<FormattedCharSequence> lines = gui.getFont().split(comp, MAXMESSAGEWIDTH);
+         List<FormattedCharSequence> lines = gui.getFont().split(StoryDialogue.text(currentMessage), MAXMESSAGEWIDTH);
          int width = currentMessage.getBoxWidth(lines, gui.getFont(), MAXMESSAGEWIDTH, ICON_SIZE, 3);
          int height = currentMessage.getBoxHeight(lines, gui.getFont(), MAXMESSAGEWIDTH, ICON_SIZE, 2);
          int yOffset = SV ? 60 : (ClientsideCutsceneHandler.currentData == null ? 50 : 25);
@@ -95,19 +83,8 @@ public class MessageOverlay implements IGuiOverlay {
          guiGraphics.pose().popPose();
          guiGraphics.pose().pushPose();
          RenderSystem.enableBlend();
-         if (!NpcPortraits.draw(guiGraphics, currentMessage.speaker(), x + 3, y + height / 2 - ICON_SIZE / 2, ICON_SIZE, alpha)) {
-            if (EngineProfile.engineOnly()) {
-               guiGraphics.drawCenteredString(gui.getFont(), "?", x + 13, y + height / 2 - 4,
-                  Math.max(4, (int)(alpha * 255)) << 24 | 0xFFFFFF);
-            } else {
-               String icon = currentMessage.speaker().startsWith("glb:") ? "unknown" : currentMessage.speaker();
-               ResourceLocation iconRL = St.id("textures/gui/chat/" + icon + ".png");
-               RenderSystem.setShaderTexture(0, iconRL);
-               RenderSystem.setShader(GameRenderer::getPositionTexShader);
-               RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-               guiGraphics.blit(iconRL, x + 3, y + height / 2 - ICON_SIZE / 2, 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, 20, 20);
-            }
-         }
+         StoryDialogue.drawPortrait(guiGraphics, gui.getFont(), currentMessage.speaker(), x + 3,
+            y + height / 2 - ICON_SIZE / 2, alpha);
          RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
          RenderSystem.disableBlend();
          guiGraphics.pose().popPose();

@@ -3,7 +3,7 @@ package com.storyteam.storytelling.client.screen;
 import com.storyteam.storytelling.St;
 import com.storyteam.storytelling.net.PacketStoryHistoryRequest;
 import com.storyteam.storytelling.client.content.overlays.Message;
-import com.storyteam.storytelling.script.story.npc.NpcPortraits;
+import com.storyteam.storytelling.client.content.overlays.StoryDialogue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -23,14 +23,11 @@ public final class ChatLogScreen extends Screen {
    private static final ResourceLocation FOOTER = St.tx("gui/engine/chat_history/footer");
    private static final int HEADER_HEIGHT = 34;
    private static final int FOOTER_HEIGHT = 23;
-   private static final ResourceLocation ENTRY = St.tx("gui/engine/chat_history/entry");
-   private static final ResourceLocation AVATAR = St.tx("gui/engine/chat_history/avatar");
-   private static final int ICON = 22;
+   private static final int ICON = StoryDialogue.PORTRAIT_SIZE;
    private static final int GAP = 5;
-   private static final int NAME = 0xC6D9E7;
    private static final int TEXT = 0xD6E3EB;
    private static final int MUTED = 0x9FB2C4;
-   private static final int ACCENT = 0xFFBD935E;
+   private static final int ACCENT = 0xFF7892A2;
    private List<Message> messages = List.of();
    private List<Row> rows = List.of();
    private StoryScreenTheme theme;
@@ -42,7 +39,7 @@ public final class ChatLogScreen extends Screen {
    private int totalHeight;
    private int scrollFromBottom;
 
-   private record Row(Message message, List<FormattedCharSequence> name, List<FormattedCharSequence> body, int height) { }
+   private record Row(Message message, List<FormattedCharSequence> lines, int height) { }
 
    public ChatLogScreen() {
       super(Component.translatable("tellingengine.chat_history.title"));
@@ -83,15 +80,9 @@ public final class ChatLogScreen extends Screen {
       List<Row> measured = new ArrayList<>(messages.size());
       totalHeight = 0;
       for (Message message : messages) {
-         // Keep name and body in separate styled components so a name color
-         // (including old saved messages) cannot tint the dialogue.
-         List<FormattedCharSequence> name = font.split(
-            Component.empty().append(message.speakerName()).append(message.flavor()), textWidth
-         );
-         List<FormattedCharSequence> body = font.split(message.message(), textWidth);
-         int lines = name.size() + body.size();
-         int rowHeight = Math.max(iconSize() + 12, 12 + lines * font.lineHeight + 3);
-         measured.add(new Row(message, name, body, rowHeight));
+         List<FormattedCharSequence> lines = font.split(StoryDialogue.text(message), textWidth);
+         int rowHeight = Math.max(iconSize(), lines.size() * font.lineHeight) + 4;
+         measured.add(new Row(message, lines, rowHeight));
          totalHeight += rowHeight + GAP;
       }
       rows = List.copyOf(measured);
@@ -101,7 +92,7 @@ public final class ChatLogScreen extends Screen {
    private int panelWidth() { return Math.min(380, Math.max(1, width - 18)); }
    private int panelHeight() { return Math.min(250, Math.max(1, height - 14)); }
    private int iconSize() { return panelWidth() >= 150 ? ICON : 0; }
-   private int rowTextInset() { return iconSize() == 0 ? 6 : ICON + 13; }
+   private int rowTextInset() { return iconSize() == 0 ? 3 : ICON + 6; }
    private String fitLabel(Component text) {
       return font.plainSubstrByWidth(text.getString(), Math.max(1, panelWidth() - 24));
    }
@@ -118,12 +109,8 @@ public final class ChatLogScreen extends Screen {
       int end = top + viewHeight();
 
       drawPanel(graphics, x, y);
-      graphics.renderOutline(x, y, panelWidth(), panelHeight(), 0xFF455A70);
-      graphics.fill(x + 1, y + 1, right - 1, y + 3, StoryGuiPalette.or(theme.palette.accent(), ACCENT));
       graphics.drawString(font, fitLabel(title), x + 12, y + 11, StoryGuiPalette.or(theme.palette.title(), 0xF5E3C5));
       graphics.drawString(font, fitLabel(Component.translatable("tellingengine.chat_history.subtitle")), x + 12, y + 22, StoryGuiPalette.or(theme.palette.muted(), MUTED), false);
-      graphics.fill(x + 9, top - 2, right - 9, top - 1, 0xFF384A60);
-      graphics.fill(x + 9, end + 4, right - 9, end + 5, 0xFF384A60);
       graphics.drawCenteredString(font, fitLabel(Component.translatable("tellingengine.chat_history.footer")), width / 2, bottom - 13, StoryGuiPalette.or(theme.palette.muted(), MUTED));
 
       if (rows.isEmpty()) {
@@ -139,7 +126,7 @@ public final class ChatLogScreen extends Screen {
       graphics.enableScissor(x + 8, top, right - 8, end);
       try {
          for (Row row : rows) {
-            if (drawY + row.height() > top && drawY < end) drawRow(graphics, row, x + 9, drawY, panelWidth() - 24);
+            if (drawY + row.height() > top && drawY < end) drawRow(graphics, row, x + 9, drawY);
             drawY += row.height() + GAP;
             if (drawY >= end) break;
          }
@@ -176,33 +163,15 @@ public final class ChatLogScreen extends Screen {
       }
    }
 
-   private void drawRow(GuiGraphics graphics, Row row, int x, int y, int width) {
-      drawSprite(graphics, StoryScreenTheme.Part.ENTRY, ENTRY, x, y, width, row.height(), 48, 32);
-      graphics.fill(x, y, x + 1, y + row.height(), 0xFF596F86);
-      Message message = row.message();
+   private void drawRow(GuiGraphics graphics, Row row, int x, int y) {
       if (iconSize() > 0) {
-         int iconX = x + 6;
-         int iconY = y + 6;
-         drawSprite(graphics, StoryScreenTheme.Part.AVATAR, AVATAR, iconX, iconY, ICON, ICON, 24, 24);
-         if (!NpcPortraits.draw(graphics, message.speaker(), iconX + 1, iconY + 1, ICON - 2, 1F)) {
-            String icon = message.speaker();
-            if (icon.matches("[a-z0-9_./-]+") && !icon.contains("..")) {
-               ResourceLocation legacy = St.tx("gui/chat/" + icon);
-               if (minecraft.getResourceManager().getResource(legacy).isPresent()) {
-                  EngineGuiTextures.blit(graphics, legacy, iconX + 1, iconY + 1, ICON - 2, ICON - 2, 20, 20);
-               }
-            }
-         }
+         StoryDialogue.drawPortrait(graphics, font, row.message().speaker(), x + 3,
+            y + (row.height() - ICON) / 2, 1.0F);
       }
       int textX = x + rowTextInset();
-      int textY = y + 6;
-      for (FormattedCharSequence line : row.name()) {
-         graphics.drawString(font, line, textX, textY, NAME, false);
-         textY += font.lineHeight;
-      }
-      textY += 3;
-      for (FormattedCharSequence line : row.body()) {
-         graphics.drawString(font, line, textX, textY, StoryGuiPalette.or(theme.palette.text(), TEXT), false);
+      int textY = y + (row.height() - row.lines().size() * font.lineHeight) / 2;
+      for (FormattedCharSequence line : row.lines()) {
+         graphics.drawString(font, line, textX, textY, StoryGuiPalette.or(theme.palette.text(), 0xFFFFFF), false);
          textY += font.lineHeight;
       }
    }

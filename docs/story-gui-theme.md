@@ -19,7 +19,7 @@
 
 - `title`: заголовки истории и окна выбора.
 - `text`: текст реплик в истории, вопрос и ответы в окне выбора.
-- `accent`: линия и ползунок в истории, линия под заголовком выбора. Если
+- `accent`: ползунок в истории, линия под заголовком выбора. Если
   задана собственная PNG-линия `dialog_name.png`, она имеет приоритет.
 - `muted`: подписи в истории.
 
@@ -33,7 +33,7 @@ JSON целиком заменяется встроенной палитрой. 
 
 | Папка в `assets/gui/` | Файлы |
 | --- | --- |
-| `chat_history/` | `header.png`, `footer.png`, `background.png`, `entry.png`, `avatar.png` |
+| `chat_history/` | `header.png`, `footer.png`, `background.png` |
 | `choice/` | `dialog_shadow.png`, `dialog_name.png`, `answer_top.png`, `answer_mid.png`, `answer_bottom.png` и их варианты `answer_*_selected.png` |
 
 Каждый PNG заменяется отдельно. Отсутствующий или нечитаемый файл не сбрасывает

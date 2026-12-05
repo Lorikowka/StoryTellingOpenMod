@@ -33,8 +33,6 @@ final class StoryScreenTheme implements AutoCloseable {
       BACKGROUND(ScreenKind.HISTORY, "background"),
       HEADER(ScreenKind.HISTORY, "header"),
       FOOTER(ScreenKind.HISTORY, "footer"),
-      ENTRY(ScreenKind.HISTORY, "entry"),
-      AVATAR(ScreenKind.HISTORY, "avatar"),
       SHADOW(ScreenKind.CHOICE, "dialog_shadow"),
       NAMEPLATE(ScreenKind.CHOICE, "dialog_name"),
       TOP(ScreenKind.CHOICE, "answer_top"),
