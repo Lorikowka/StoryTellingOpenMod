@@ -1,5 +1,6 @@
 package com.storyteam.storytelling.script.story;
 
+import com.storyteam.storytelling.Storytelling;
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -9,12 +10,31 @@ import net.minecraftforge.fml.loading.FMLPaths;
 
 /** Files owned by the story author, separate from the mod JAR and world saves. */
 public final class StoryWorkspace {
+   private static final String DIRECTORY = "tellingengine";
+   private static final String PREVIOUS_DIRECTORY = "TellingEngine";
+
    private StoryWorkspace() { }
+
+   static Path authorDirectory(Path gameDirectory) {
+      Path current = gameDirectory.resolve(DIRECTORY);
+      Path previous = gameDirectory.resolve(PREVIOUS_DIRECTORY);
+      return !Files.isDirectory(current) && Files.isDirectory(previous) ? previous : current;
+   }
+
+   static void migrateDirectory(Path gameDirectory) throws IOException {
+      Path current = gameDirectory.resolve(DIRECTORY);
+      Path previous = gameDirectory.resolve(PREVIOUS_DIRECTORY);
+      // Also handles case-insensitive filesystems, where both paths resolve to the same folder.
+      // Do not merge or overwrite anything if both names already exist.
+      if (Files.notExists(current) && Files.isDirectory(previous)) {
+         Files.move(previous, current);
+      }
+   }
 
    public static Path root() {
       Path gameDirectory = FMLPaths.GAMEDIR.get();
       Path legacy = gameDirectory.resolve("ST");
-      return Files.isDirectory(legacy) ? legacy : gameDirectory.resolve("TellingEngine");
+      return Files.isDirectory(legacy) ? legacy : authorDirectory(gameDirectory);
    }
 
    public static Path scripts() {
@@ -27,10 +47,16 @@ public final class StoryWorkspace {
 
    /** The public GUI override folder stays fixed even for profiles using legacy ST scripts. */
    public static Path guiAssets() {
-      return FMLPaths.GAMEDIR.get().resolve("TellingEngine/assets/gui");
+      return authorDirectory(FMLPaths.GAMEDIR.get()).resolve("assets/gui");
    }
 
    public static void initialize() throws IOException {
+      try {
+         migrateDirectory(FMLPaths.GAMEDIR.get());
+      } catch (IOException error) {
+         // For example, an external editor can have the folder open. Keep using the old path.
+         Storytelling.LOG.warn("Could not rename the story workspace: {}", error.getMessage());
+      }
       Files.createDirectories(scripts());
       Files.createDirectories(root().resolve("logs"));
       Files.createDirectories(assets().resolve("models"));

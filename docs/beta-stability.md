@@ -5,8 +5,8 @@
 тестовой сборкой.
 
 1. В новой плоской карте Forge 1.20.1 положите `900255.lua` в
-   `TellingEngine/scripts/`. Для проверки NPC скопируйте из `examples/stability_assets/` внешний файл
-   `engine_smoke.gltf` с его PNG в `TellingEngine/assets/models/`.
+   `tellingengine/scripts/`. Для проверки NPC скопируйте из `examples/stability_assets/` внешний файл
+   `engine_smoke.gltf` с его PNG в `tellingengine/assets/models/`.
 2. В beta.2 подойдите к сцене: `/tp @s 0.5 -60 0.5 0 0`. Уберите
    изумруды командой `/clear @s minecraft:emerald`, затем запустите
    `/script validate` и `/script start 900255`.
@@ -38,7 +38,7 @@ B, сохранены значения мира, игрока и NPC. Ровно
 ## Диагностика параллельных веток и выборочная перезагрузка
 
 В отдельном тестовом мире положите `900063.lua`, `900064.lua` и `900065.lua`
-из `examples/story_scripts` в `TellingEngine/scripts/`. После `/script reload`
+из `examples/story_scripts` в `tellingengine/scripts/`. После `/script reload`
 проверьте файлы командой `/script validate`.
 
 - Запустите `900063`, но не жмите F8. В копии файла замените

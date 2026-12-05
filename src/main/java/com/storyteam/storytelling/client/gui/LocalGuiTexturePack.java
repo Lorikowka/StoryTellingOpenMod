@@ -9,9 +9,12 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.LinkOption;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.AbstractPackResources;
@@ -19,10 +22,15 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.IoSupplier;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.AddPackFindersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
 
 /** Only mod-owned GUI PNGs; refreshed by the normal client resource reload. */
+@Mod.EventBusSubscriber(Dist.CLIENT)
 public final class LocalGuiTexturePack extends AbstractPackResources {
    private static final String NAMESPACE = "tellingengine";
    private static final String PACK = "tellingengine_local_gui";
@@ -32,6 +40,46 @@ public final class LocalGuiTexturePack extends AbstractPackResources {
        """.getBytes(StandardCharsets.UTF_8);
 
    private Map<ResourceLocation, byte[]> replacements;
+
+   private record BundledPng(Path source, String name) {
+      String localName() { return GuiTextureFiles.localName(name); }
+   }
+
+   private static List<BundledPng> bundledPngs() throws IOException {
+      Path bundled = bundledGui();
+      try (var files = Files.walk(bundled)) {
+         return files.filter(Files::isRegularFile).sorted()
+            .map(source -> new BundledPng(source, bundled.relativize(source).toString().replace('\\', '/')))
+            .filter(png -> png.name().matches("[a-z0-9_./-]+\\.png"))
+            .toList();
+      }
+   }
+
+   private static boolean perScreen(String localName) {
+      return localName.startsWith("chat_history/") || localName.startsWith("choice/");
+   }
+
+   @SubscribeEvent
+   public static void onWorldJoin(ClientPlayerNetworkEvent.LoggingIn event) {
+      Path root = StoryWorkspace.guiAssets();
+      boolean reload = false;
+      try {
+         for (BundledPng png : bundledPngs()) {
+            if (!Files.notExists(root.resolve(png.localName()), LinkOption.NOFOLLOW_LINKS)) continue;
+            try {
+               GuiTextureFiles.original(root, png.localName(), png.source());
+               reload |= !perScreen(png.localName());
+            } catch (IOException | RuntimeException error) {
+               Storytelling.LOG.warn("Could not restore local GUI texture {}: {}", png.localName(), error.getMessage());
+            }
+         }
+      } catch (IOException | RuntimeException error) {
+         Storytelling.LOG.warn("Could not restore bundled GUI textures: {}", error.getMessage());
+      }
+      // A deleted Quest/legacy PNG may still be cached in the active Minecraft resource pack.
+      // History and choices re-read their PNGs on opening and do not need an asset reload.
+      if (reload) Minecraft.getInstance().reloadResourcePacks();
+   }
 
    private LocalGuiTexturePack(String id) { super(id, true); }
 
@@ -50,19 +98,16 @@ public final class LocalGuiTexturePack extends AbstractPackResources {
 
    private synchronized Map<ResourceLocation, byte[]> replacements() {
       if (replacements != null) return replacements;
-      Path bundled = bundledGui();
       Path root = StoryWorkspace.guiAssets();
       Map<ResourceLocation, byte[]> found = new HashMap<>();
       int total = 0;
-      try (var files = Files.walk(bundled)) {
-         for (Path source : files.filter(Files::isRegularFile).sorted().toList()) {
-            String name = bundled.relativize(source).toString().replace('\\', '/');
-            if (!name.matches("[a-z0-9_./-]+\\.png")) continue;
-            String local = GuiTextureFiles.localName(name);
+      try {
+         for (BundledPng png : bundledPngs()) {
+            Path source = png.source();
+            String local = png.localName();
             try {
                Path output = GuiTextureFiles.original(root, local, source);
-               // These screens re-read PNG files at each opening, without a resource reload.
-               if (local.startsWith("chat_history/") || local.startsWith("choice/")) continue;
+               if (perScreen(local)) continue;
                byte[] image = GuiTextureFiles.readChanged(root, output, source);
                if (image == null) continue;
                if (image.length > TOTAL_LIMIT - total) throw new IOException("GUI overrides exceed 64 MiB total");
@@ -74,7 +119,7 @@ public final class LocalGuiTexturePack extends AbstractPackResources {
                      }
                   }
                }
-               found.put(new ResourceLocation(NAMESPACE, "textures/gui/" + name), image);
+               found.put(new ResourceLocation(NAMESPACE, "textures/gui/" + png.name()), image);
                total += image.length;
             } catch (IOException | RuntimeException error) {
                Storytelling.LOG.warn("Ignoring local GUI texture {}: {}", local, error.getMessage());

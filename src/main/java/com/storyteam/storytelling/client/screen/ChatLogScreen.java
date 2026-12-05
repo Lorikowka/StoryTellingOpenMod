@@ -33,7 +33,6 @@ public final class ChatLogScreen extends Screen {
    private StoryHistoryLayout layout;
    private boolean legacyBase;
    private boolean layeredSprites;
-   private boolean packBackground;
    private UUID request;
    private int requestTicks;
    private boolean received;
@@ -52,7 +51,6 @@ public final class ChatLogScreen extends Screen {
          theme = new StoryScreenTheme(minecraft, StoryScreenTheme.ScreenKind.HISTORY);
          var resources = minecraft.getResourceManager();
          layeredSprites = EngineGuiTextures.available(minecraft, BACKGROUND, HEADER, FOOTER);
-         packBackground = resources.getResourceStack(BACKGROUND).size() > 1;
          boolean legacyPack = resources.getResourceStack(PANEL).size() > 1
             && List.of(BACKGROUND, HEADER, FOOTER).stream().noneMatch(id -> resources.getResourceStack(id).size() > 1);
          legacyBase = theme.hasOverride(StoryScreenTheme.Part.PANEL) || legacyPack;
@@ -164,18 +162,17 @@ public final class ChatLogScreen extends Screen {
          int bodyWidth = layout.bodyWidth();
          int bodyHeight = layout.bodyHeight();
          if (!theme.drawOverride(graphics, StoryScreenTheme.Part.BACKGROUND, bodyX, bodyY, bodyWidth, bodyHeight)) {
-            if (packBackground) EngineGuiTextures.blit(graphics, BACKGROUND, bodyX, bodyY, bodyWidth, bodyHeight, 64, 64);
-            else EngineGuiTextures.blitRegion(graphics, BACKGROUND, bodyX, bodyY, bodyWidth, bodyHeight, 3F, 10F, 58, 46, 64, 64);
+            EngineGuiTextures.blit(graphics, BACKGROUND, bodyX, bodyY, bodyWidth, bodyHeight, 380, 250);
          }
       } else {
          // Old single-PNG themes retain their original composition.
          drawSprite(graphics, StoryScreenTheme.Part.PANEL, PANEL, x, y, width, height, 64, 64);
       }
       if (header > 0 && !theme.drawOverride(graphics, StoryScreenTheme.Part.HEADER, x, y, width, header) && useDefaults) {
-         EngineGuiTextures.blit(graphics, HEADER, x, y, width, header, 64, StoryHistoryLayout.HEADER_TEXTURE_HEIGHT);
+         EngineGuiTextures.blit(graphics, HEADER, x, y, width, header, 380, StoryHistoryLayout.HEADER_TEXTURE_HEIGHT);
       }
       if (footer > 0 && !theme.drawOverride(graphics, StoryScreenTheme.Part.FOOTER, x, y + height - footer, width, footer) && useDefaults) {
-         EngineGuiTextures.blit(graphics, FOOTER, x, y + height - footer, width, footer, 64, StoryHistoryLayout.FOOTER_TEXTURE_HEIGHT);
+         EngineGuiTextures.blit(graphics, FOOTER, x, y + height - footer, width, footer, 380, StoryHistoryLayout.FOOTER_TEXTURE_HEIGHT);
       }
    }
 

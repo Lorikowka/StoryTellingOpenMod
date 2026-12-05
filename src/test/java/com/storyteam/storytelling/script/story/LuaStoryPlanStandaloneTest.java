@@ -53,7 +53,7 @@ public final class LuaStoryPlanStandaloneTest {
          for (String entry : new String(stream.readAllBytes(), StandardCharsets.UTF_8).lines().toList()) {
             String[] pair = entry.split(" ", 2);
             var file = pair[0].equals("900280.lua")
-               ? root.resolve("examples/starter-story-pack/TellingEngine/scripts/packs/first_chapter/" + pair[0])
+               ? root.resolve("examples/starter-story-pack/tellingengine/scripts/packs/first_chapter/" + pair[0])
                : root.resolve("examples/story_scripts/" + pair[0]);
             var compiled = LuaStoryCompiler.compile(Files.readString(file), pair[0], file.getParent(),
                unused -> true, "tellingengine:script_npc");

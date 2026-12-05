@@ -616,3 +616,10 @@ tasks.register('verifyStoryHistoryLayout', JavaExec) {
     mainClass = 'com.storyteam.storytelling.client.screen.StoryHistoryLayoutTest'
 }
 tasks.named('check') { dependsOn tasks.named('verifyStoryHistoryLayout') }
+
+tasks.register('verifyStoryWorkspacePath', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.storyteam.storytelling.script.story.StoryWorkspacePathTest'
+}
+tasks.named('check') { dependsOn tasks.named('verifyStoryWorkspacePath') }

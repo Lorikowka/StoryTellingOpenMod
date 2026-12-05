@@ -8,7 +8,7 @@ public final class GuiTextureFilesSmokeTest {
    public static void main(String[] args) throws IOException {
       var temp = Files.createTempDirectory("telling-gui");
       try {
-         var root = temp.resolve("TellingEngine/assets/gui");
+         var root = temp.resolve("tellingengine/assets/gui");
          var original = temp.resolve("original.png");
          byte[] png = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgAB48C0aAAAAABJRU5ErkJggg==");
          Files.write(original, png);

@@ -100,8 +100,9 @@ final class StoryScreenTheme implements AutoCloseable {
       if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) return null;
       try {
          String folder = part.kind == ScreenKind.HISTORY ? "engine/chat_history" : "engine/dialog";
-         byte[] bytes = GuiTextureFiles.readChanged(root, path, LocalGuiTexturePack.bundledGui().resolve(folder).resolve(part.file));
-         if (bytes == null) return null;
+         String bundledName = folder + "/" + part.file;
+         byte[] bytes = GuiTextureFiles.readChanged(root, path, LocalGuiTexturePack.bundledGui().resolve(bundledName));
+         if (bytes == null || GuiTextureFiles.wasBundled(bundledName, bytes)) return null;
          NativeImage image = NativeImage.read(new ByteArrayInputStream(bytes));
          DynamicTexture texture = null;
          boolean registered = false;

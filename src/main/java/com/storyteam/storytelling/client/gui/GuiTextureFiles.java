@@ -7,14 +7,33 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.Map;
 
 /** The local PNG layout shared by the client pack and the per-screen overlays. */
 public final class GuiTextureFiles {
    public static final int MAX_BYTES = 4 * 1024 * 1024;
    public static final int MAX_SIDE = 2048;
 
+   private static final Map<String, String> PREVIOUS_HISTORY_DEFAULTS = Map.of(
+      "engine/chat_history/background.png", "129b18e86b24a39b337abf5bfbfae3e5124970c38d04c9dcce097b7f37e77545",
+      "engine/chat_history/header.png", "60dab05740af18115521b91c3c40496339e56643929e2884e359e5ae810fe968",
+      "engine/chat_history/footer.png", "3f3e8f856c0794ac9d1f05dbda1b9c68cf840bc863bdcc6d75b1069629ff07e3");
+
    private GuiTextureFiles() { }
+
+   public static boolean wasBundled(String bundledName, byte[] png) {
+      String digest = PREVIOUS_HISTORY_DEFAULTS.get(bundledName);
+      if (digest == null) return false;
+      try {
+         return digest.equals(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(png)));
+      } catch (NoSuchAlgorithmException impossible) {
+         throw new IllegalStateException(impossible);
+      }
+   }
 
    public static String localName(String bundledName) {
       if (bundledName.startsWith("engine/dialog/")) return "choice/" + bundledName.substring("engine/dialog/".length());

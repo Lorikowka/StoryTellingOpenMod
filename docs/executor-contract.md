@@ -97,7 +97,7 @@
 из чужой карты: используйте [тестовый glTF и его PNG-текстуру](../examples/stability_assets/).
 
 На отдельном плоском мире с обычной высотой поверхности `-60` положите
-сценарий в `TellingEngine/scripts`, модель и PNG в `TellingEngine/assets/models`
+сценарий в `tellingengine/scripts`, модель и PNG в `tellingengine/assets/models`
 на клиенте и сервере, встаньте рядом с маршрутом и запустите `/script start 900285`.
 Для каждой точки в локальной консоли сначала отправьте `say NPC_CANCEL <метка>`,
 затем `data get entity @e[type=tellingengine:script_npc,limit=1] Pos`.
@@ -126,8 +126,8 @@ server не загружает `ClientLevel`, а пролёт должен за�
 `verifyNpcCameraFlightCheckpoint`.
 
 Для проверки на Forge положите [900287.lua](../src/test/resources/checkpoints/900287.lua)
-в `TellingEngine/scripts`, а [glTF и PNG](../examples/stability_assets/) на
-клиенте и сервере в `TellingEngine/assets/models`. На отдельном плоском мире
+в `tellingengine/scripts`, а [glTF и PNG](../examples/stability_assets/) на
+клиенте и сервере в `tellingengine/assets/models`. На отдельном плоском мире
 встаньте на `6.5 -60 3.5`, лицом на юг. Начните `/script start 900287`
 и до окончания шестисекундного пролёта выполните `/script goto 900287 after_flight`.
 Вид и HUD должны вернуться сразу, а `/script inspect 900287` на якоре

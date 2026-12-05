@@ -24,7 +24,7 @@ py -3 tools/fetch_forge_dependencies.py
 
 Для нового тестового мира можно собрать [профиль engine-only](docs/engine-only-profile.md) без ресурсов старой карты.
 
-При новой установке Lua-сценарии находятся в папке игры `TellingEngine/scripts`, а GLB-модели NPC — в `TellingEngine/assets/models`. Если уже существует папка `ST`, мод продолжает использовать `ST/scripts` и `ST/assets/models` без переноса или удаления файлов. Подробности: [docs/story-packs.md](docs/story-packs.md).
+При новой установке Lua-сценарии находятся в папке игры `tellingengine/scripts`, а GLB-модели NPC — в `tellingengine/assets/models`. Если уже существует папка `ST`, мод продолжает использовать `ST/scripts` и `ST/assets/models` без переноса или удаления файлов. Подробности: [docs/story-packs.md](docs/story-packs.md).
 
 ## Создание карт
 
