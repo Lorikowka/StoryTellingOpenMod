@@ -83,11 +83,11 @@ class AuditBetaArtifactTest(unittest.TestCase):
             self.assertIn("Unexpected engine-only startup metadata: META-INF/services/io.grpc.ServerProvider", issues)
             self.assertTrue(any(i.startswith("Missing engine-only resource:") for i in issues))
 
-    def test_engine_history_allows_only_the_three_shipped_sprites(self):
+    def test_engine_history_allows_only_the_shipped_sprites(self):
         folder = "assets/tellingengine/textures/gui/engine/chat_history/"
         entries = [(name, b"fixture") for name in ENGINE_ASSETS]
         entries += [(ENGINE_MARKER, b""), (ENGINE_MIXIN_CONFIG, '{"mixins":[],"client":[],"server":[]}')]
-        history = ("panel.png", "entry.png", "avatar.png")
+        history = ("panel.png", "background.png", "header.png", "footer.png", "entry.png", "avatar.png")
         self.assertEqual({name for name in ENGINE_ASSETS if name.startswith(folder)},
                          {folder + name for name in history})
         make_jar(self.jar, entries + [(folder + "unexpected.png", b"legacy")])

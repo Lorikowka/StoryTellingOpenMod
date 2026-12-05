@@ -18,6 +18,11 @@ import org.zeith.hammerlib.net.Network;
 
 public final class ChatLogScreen extends Screen {
    private static final ResourceLocation PANEL = St.tx("gui/engine/chat_history/panel");
+   private static final ResourceLocation BACKGROUND = St.tx("gui/engine/chat_history/background");
+   private static final ResourceLocation HEADER = St.tx("gui/engine/chat_history/header");
+   private static final ResourceLocation FOOTER = St.tx("gui/engine/chat_history/footer");
+   private static final int HEADER_HEIGHT = 34;
+   private static final int FOOTER_HEIGHT = 23;
    private static final ResourceLocation ENTRY = St.tx("gui/engine/chat_history/entry");
    private static final ResourceLocation AVATAR = St.tx("gui/engine/chat_history/avatar");
    private static final int ICON = 22;
@@ -29,6 +34,8 @@ public final class ChatLogScreen extends Screen {
    private List<Message> messages = List.of();
    private List<Row> rows = List.of();
    private StoryScreenTheme theme;
+   private boolean legacyBase;
+   private boolean layeredSprites;
    private UUID request;
    private int requestTicks;
    private boolean received;
@@ -44,6 +51,11 @@ public final class ChatLogScreen extends Screen {
    @Override protected void init() {
       if (theme == null) {
          theme = new StoryScreenTheme(minecraft, StoryScreenTheme.ScreenKind.HISTORY);
+         var resources = minecraft.getResourceManager();
+         layeredSprites = EngineGuiTextures.available(minecraft, BACKGROUND, HEADER, FOOTER);
+         boolean legacyPack = resources.getResourceStack(PANEL).size() > 1
+            && List.of(BACKGROUND, HEADER, FOOTER).stream().noneMatch(id -> resources.getResourceStack(id).size() > 1);
+         legacyBase = theme.hasOverride(StoryScreenTheme.Part.PANEL) || legacyPack;
          request = UUID.randomUUID();
          requestTicks = 0;
          received = false;
@@ -93,7 +105,7 @@ public final class ChatLogScreen extends Screen {
    private String fitLabel(Component text) {
       return font.plainSubstrByWidth(text.getString(), Math.max(1, panelWidth() - 24));
    }
-   private int viewHeight() { return Math.max(1, panelHeight() - 57); }
+   private int viewHeight() { return Math.max(1, panelHeight() - HEADER_HEIGHT - FOOTER_HEIGHT); }
    private int maxScroll() { return Math.max(0, totalHeight - viewHeight()); }
 
    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -102,10 +114,10 @@ public final class ChatLogScreen extends Screen {
       int y = (height - panelHeight()) / 2;
       int right = x + panelWidth();
       int bottom = y + panelHeight();
-      int top = y + 34;
+      int top = y + HEADER_HEIGHT;
       int end = top + viewHeight();
 
-      drawSprite(graphics, StoryScreenTheme.Part.PANEL, PANEL, x, y, panelWidth(), panelHeight(), 64, 64);
+      drawPanel(graphics, x, y);
       graphics.renderOutline(x, y, panelWidth(), panelHeight(), 0xFF455A70);
       graphics.fill(x + 1, y + 1, right - 1, y + 3, StoryGuiPalette.or(theme.palette.accent(), ACCENT));
       graphics.drawString(font, fitLabel(title), x + 12, y + 11, StoryGuiPalette.or(theme.palette.title(), 0xF5E3C5));
@@ -140,6 +152,27 @@ public final class ChatLogScreen extends Screen {
          int thumbY = top + (viewHeight() - thumb) * (maximum - scrollFromBottom) / maximum;
          graphics.fill(trackX, top, trackX + 2, end, 0xFF324055);
          graphics.fill(trackX, thumbY, trackX + 2, thumbY + thumb, StoryGuiPalette.or(theme.palette.accent(), ACCENT));
+      }
+   }
+
+   private void drawPanel(GuiGraphics graphics, int x, int y) {
+      int width = panelWidth();
+      int height = panelHeight();
+      // A custom legacy panel still provides the background and any unedited edges.
+      // An explicitly replaced background opts into the layered theme instead.
+      boolean useDefaults = layeredSprites
+         && (!legacyBase || theme.hasOverride(StoryScreenTheme.Part.BACKGROUND));
+      if (!theme.drawOverride(graphics, StoryScreenTheme.Part.BACKGROUND, x, y, width, height)) {
+         if (useDefaults) EngineGuiTextures.blit(graphics, BACKGROUND, x, y, width, height, 64, 64);
+         else drawSprite(graphics, StoryScreenTheme.Part.PANEL, PANEL, x, y, width, height, 64, 64);
+      }
+      int header = Math.min(HEADER_HEIGHT, height);
+      int footer = Math.min(FOOTER_HEIGHT, height - header);
+      if (header > 0 && !theme.drawOverride(graphics, StoryScreenTheme.Part.HEADER, x, y, width, header) && useDefaults) {
+         EngineGuiTextures.blit(graphics, HEADER, x, y, width, header, 64, HEADER_HEIGHT);
+      }
+      if (footer > 0 && !theme.drawOverride(graphics, StoryScreenTheme.Part.FOOTER, x, y + height - footer, width, footer) && useDefaults) {
+         EngineGuiTextures.blit(graphics, FOOTER, x, y + height - footer, width, footer, 64, FOOTER_HEIGHT);
       }
    }
 

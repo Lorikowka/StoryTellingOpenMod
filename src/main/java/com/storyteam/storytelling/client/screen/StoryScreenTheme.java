@@ -30,6 +30,9 @@ final class StoryScreenTheme implements AutoCloseable {
 
    enum Part {
       PANEL(ScreenKind.HISTORY, "panel"),
+      BACKGROUND(ScreenKind.HISTORY, "background"),
+      HEADER(ScreenKind.HISTORY, "header"),
+      FOOTER(ScreenKind.HISTORY, "footer"),
       ENTRY(ScreenKind.HISTORY, "entry"),
       AVATAR(ScreenKind.HISTORY, "avatar"),
       SHADOW(ScreenKind.CHOICE, "dialog_shadow"),
@@ -120,6 +123,8 @@ final class StoryScreenTheme implements AutoCloseable {
          return null;
       }
    }
+
+   boolean hasOverride(Part part) { return overrides.containsKey(part); }
 
    boolean drawOverride(GuiGraphics graphics, Part part, int x, int y, int width, int height) {
       Sprite sprite = overrides.get(part);
