@@ -21,35 +21,38 @@ public final class ChatLogScreen extends Screen {
    private static final ResourceLocation BACKGROUND = St.tx("gui/engine/chat_history/background");
    private static final ResourceLocation HEADER = St.tx("gui/engine/chat_history/header");
    private static final ResourceLocation FOOTER = St.tx("gui/engine/chat_history/footer");
-   private static final int HEADER_HEIGHT = 34;
-   private static final int FOOTER_HEIGHT = 23;
    private static final int ICON = StoryDialogue.PORTRAIT_SIZE;
    private static final int GAP = 5;
    private static final int TEXT = 0xD6E3EB;
    private static final int MUTED = 0x9FB2C4;
    private static final int ACCENT = 0xFF7892A2;
+   private static final int REPLY_BACKGROUND = 0xA0191D22;
    private List<Message> messages = List.of();
    private List<Row> rows = List.of();
    private StoryScreenTheme theme;
+   private StoryHistoryLayout layout;
    private boolean legacyBase;
    private boolean layeredSprites;
+   private boolean packBackground;
    private UUID request;
    private int requestTicks;
    private boolean received;
    private int totalHeight;
    private int scrollFromBottom;
 
-   private record Row(Message message, List<FormattedCharSequence> lines, int height) { }
+   private record Row(Message message, List<FormattedCharSequence> lines, int height, int width) { }
 
    public ChatLogScreen() {
-      super(Component.translatable("tellingengine.chat_history.title"));
+      super(Component.literal("История чата"));
    }
 
    @Override protected void init() {
+      layout = StoryHistoryLayout.fit(width, height);
       if (theme == null) {
          theme = new StoryScreenTheme(minecraft, StoryScreenTheme.ScreenKind.HISTORY);
          var resources = minecraft.getResourceManager();
          layeredSprites = EngineGuiTextures.available(minecraft, BACKGROUND, HEADER, FOOTER);
+         packBackground = resources.getResourceStack(BACKGROUND).size() > 1;
          boolean legacyPack = resources.getResourceStack(PANEL).size() > 1
             && List.of(BACKGROUND, HEADER, FOOTER).stream().noneMatch(id -> resources.getResourceStack(id).size() > 1);
          legacyBase = theme.hasOverride(StoryScreenTheme.Part.PANEL) || legacyPack;
@@ -76,42 +79,46 @@ public final class ChatLogScreen extends Screen {
    }
 
    private void measureRows() {
-      int textWidth = Math.max(1, panelWidth() - 24 - rowTextInset() - 5);
+      int textWidth = layout.textWidth(rowTextInset());
       List<Row> measured = new ArrayList<>(messages.size());
       totalHeight = 0;
       for (Message message : messages) {
          List<FormattedCharSequence> lines = font.split(StoryDialogue.text(message), textWidth);
          int rowHeight = Math.max(iconSize(), lines.size() * font.lineHeight) + 4;
-         measured.add(new Row(message, lines, rowHeight));
+         int longest = lines.stream().mapToInt(line -> font.width(line)).max().orElse(0);
+         measured.add(new Row(message, lines, rowHeight, layout.rowWidth(rowTextInset(), longest)));
          totalHeight += rowHeight + GAP;
       }
       rows = List.copyOf(measured);
       totalHeight = Math.max(0, totalHeight - GAP);
    }
 
-   private int panelWidth() { return Math.min(380, Math.max(1, width - 18)); }
-   private int panelHeight() { return Math.min(250, Math.max(1, height - 14)); }
-   private int iconSize() { return panelWidth() >= 150 ? ICON : 0; }
+   private int iconSize() { return layout.listWidth() >= 120 ? ICON : 0; }
    private int rowTextInset() { return iconSize() == 0 ? 3 : ICON + 6; }
    private String fitLabel(Component text) {
-      return font.plainSubstrByWidth(text.getString(), Math.max(1, panelWidth() - 24));
+      return font.plainSubstrByWidth(text.getString(), Math.max(1, layout.width() - 24));
    }
-   private int viewHeight() { return Math.max(1, panelHeight() - HEADER_HEIGHT - FOOTER_HEIGHT); }
+   private int viewHeight() { return layout.bodyHeight(); }
    private int maxScroll() { return Math.max(0, totalHeight - viewHeight()); }
 
    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
       renderBackground(graphics);
-      int x = (width - panelWidth()) / 2;
-      int y = (height - panelHeight()) / 2;
-      int right = x + panelWidth();
-      int bottom = y + panelHeight();
-      int top = y + HEADER_HEIGHT;
+      int x = (width - layout.width()) / 2;
+      int y = (height - layout.height()) / 2;
+      int top = y + layout.header();
       int end = top + viewHeight();
+      int listLeft = x + layout.listInset();
+      int listRight = listLeft + layout.listWidth();
 
       drawPanel(graphics, x, y);
-      graphics.drawString(font, fitLabel(title), x + 12, y + 11, StoryGuiPalette.or(theme.palette.title(), 0xF5E3C5));
-      graphics.drawString(font, fitLabel(Component.translatable("tellingengine.chat_history.subtitle")), x + 12, y + 22, StoryGuiPalette.or(theme.palette.muted(), MUTED), false);
-      graphics.drawCenteredString(font, fitLabel(Component.translatable("tellingengine.chat_history.footer")), width / 2, bottom - 13, StoryGuiPalette.or(theme.palette.muted(), MUTED));
+      if (layout.header() >= font.lineHeight) {
+         graphics.drawCenteredString(font, fitLabel(title), width / 2,
+            y + (layout.header() - font.lineHeight) / 2, StoryGuiPalette.or(theme.palette.title(), 0xF5E3C5));
+      }
+      if (layout.footer() >= font.lineHeight) {
+         graphics.drawCenteredString(font, fitLabel(Component.translatable("tellingengine.chat_history.footer")),
+            width / 2, end + (layout.footer() - font.lineHeight) / 2 + 2, StoryGuiPalette.or(theme.palette.muted(), MUTED));
+      }
 
       if (rows.isEmpty()) {
          String state = received ? "empty" : requestTicks < 100 ? "loading" : "unavailable";
@@ -123,19 +130,19 @@ public final class ChatLogScreen extends Screen {
       int maximum = maxScroll();
       scrollFromBottom = Mth.clamp(scrollFromBottom, 0, maximum);
       int drawY = top - maximum + scrollFromBottom;
-      graphics.enableScissor(x + 8, top, right - 8, end);
+      graphics.enableScissor(listLeft, top, listRight, end);
       try {
          for (Row row : rows) {
-            if (drawY + row.height() > top && drawY < end) drawRow(graphics, row, x + 9, drawY);
+            if (drawY + row.height() > top && drawY < end) drawRow(graphics, row, listLeft, drawY);
             drawY += row.height() + GAP;
             if (drawY >= end) break;
          }
       } finally {
          graphics.disableScissor();
       }
-      if (maximum > 0) {
-         int trackX = right - 11;
-         int thumb = Math.max(6, viewHeight() * viewHeight() / totalHeight);
+      if (maximum > 0 && layout.listWidth() > 3) {
+         int trackX = listRight - 2;
+         int thumb = Math.min(viewHeight(), Math.max(6, viewHeight() * viewHeight() / totalHeight));
          int thumbY = top + (viewHeight() - thumb) * (maximum - scrollFromBottom) / maximum;
          graphics.fill(trackX, top, trackX + 2, end, 0xFF324055);
          graphics.fill(trackX, thumbY, trackX + 2, thumbY + thumb, StoryGuiPalette.or(theme.palette.accent(), ACCENT));
@@ -143,27 +150,35 @@ public final class ChatLogScreen extends Screen {
    }
 
    private void drawPanel(GuiGraphics graphics, int x, int y) {
-      int width = panelWidth();
-      int height = panelHeight();
-      // A custom legacy panel still provides the background and any unedited edges.
-      // An explicitly replaced background opts into the layered theme instead.
-      boolean useDefaults = layeredSprites
-         && (!legacyBase || theme.hasOverride(StoryScreenTheme.Part.BACKGROUND));
-      if (!theme.drawOverride(graphics, StoryScreenTheme.Part.BACKGROUND, x, y, width, height)) {
-         if (useDefaults) EngineGuiTextures.blit(graphics, BACKGROUND, x, y, width, height, 64, 64);
-         else drawSprite(graphics, StoryScreenTheme.Part.PANEL, PANEL, x, y, width, height, 64, 64);
+      int width = layout.width();
+      int height = layout.height();
+      int header = layout.header();
+      int footer = layout.footer();
+      boolean authoredBackground = theme.hasOverride(StoryScreenTheme.Part.BACKGROUND);
+      boolean useDefaults = layeredSprites && (!legacyBase || authoredBackground);
+      if (useDefaults || authoredBackground) {
+         int bodyX = x + layout.bodyInset();
+         int bodyY = y + header;
+         int bodyWidth = layout.bodyWidth();
+         int bodyHeight = layout.bodyHeight();
+         if (!theme.drawOverride(graphics, StoryScreenTheme.Part.BACKGROUND, bodyX, bodyY, bodyWidth, bodyHeight)) {
+            if (packBackground) EngineGuiTextures.blit(graphics, BACKGROUND, bodyX, bodyY, bodyWidth, bodyHeight, 64, 64);
+            else EngineGuiTextures.blitRegion(graphics, BACKGROUND, bodyX, bodyY, bodyWidth, bodyHeight, 3F, 10F, 58, 46, 64, 64);
+         }
+      } else {
+         // Old single-PNG themes retain their original composition.
+         drawSprite(graphics, StoryScreenTheme.Part.PANEL, PANEL, x, y, width, height, 64, 64);
       }
-      int header = Math.min(HEADER_HEIGHT, height);
-      int footer = Math.min(FOOTER_HEIGHT, height - header);
       if (header > 0 && !theme.drawOverride(graphics, StoryScreenTheme.Part.HEADER, x, y, width, header) && useDefaults) {
-         EngineGuiTextures.blit(graphics, HEADER, x, y, width, header, 64, HEADER_HEIGHT);
+         EngineGuiTextures.blit(graphics, HEADER, x, y, width, header, 64, StoryHistoryLayout.HEADER_TEXTURE_HEIGHT);
       }
       if (footer > 0 && !theme.drawOverride(graphics, StoryScreenTheme.Part.FOOTER, x, y + height - footer, width, footer) && useDefaults) {
-         EngineGuiTextures.blit(graphics, FOOTER, x, y + height - footer, width, footer, 64, FOOTER_HEIGHT);
+         EngineGuiTextures.blit(graphics, FOOTER, x, y + height - footer, width, footer, 64, StoryHistoryLayout.FOOTER_TEXTURE_HEIGHT);
       }
    }
 
    private void drawRow(GuiGraphics graphics, Row row, int x, int y) {
+      graphics.fill(x, y, x + row.width(), y + row.height(), REPLY_BACKGROUND);
       if (iconSize() > 0) {
          StoryDialogue.drawPortrait(graphics, font, row.message().speaker(), x + 3,
             y + (row.height() - ICON) / 2, 1.0F);
