@@ -33,6 +33,7 @@ py -3 tools/fetch_forge_dependencies.py
 - [Формат Story Pack](docs/story-pack-format.md)
 - [Стартовый Story Pack](examples/starter-story-pack/)
 - [Темы сюжетного интерфейса](docs/story-gui-theme.md)
+- [Замена PNG интерфейса из папки assets/gui](docs/gui-textures.md)
 
 В родительском каталоге находятся прежние материалы исследования и отдельный экспериментальный `storytelling_rewrite`; они не входят в сборку этого проекта.
 

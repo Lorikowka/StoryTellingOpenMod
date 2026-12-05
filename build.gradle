@@ -592,3 +592,10 @@ tasks.register('verifyCutscenePathMath', JavaExec) {
     mainClass = 'com.storyteam.storytelling.system._core.st_cutscene.CutscenePathMathTest'
 }
 tasks.named('check') { dependsOn tasks.named('verifyCutscenePathMath') }
+
+tasks.register('verifyLocalGuiTextures', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.storyteam.storytelling.client.gui.GuiTextureFilesSmokeTest'
+}
+tasks.named('check') { dependsOn tasks.named('verifyLocalGuiTextures') }

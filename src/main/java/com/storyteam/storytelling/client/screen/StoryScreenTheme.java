@@ -2,9 +2,10 @@ package com.storyteam.storytelling.client.screen;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.storyteam.storytelling.Storytelling;
+import com.storyteam.storytelling.client.gui.GuiTextureFiles;
+import com.storyteam.storytelling.client.gui.LocalGuiTexturePack;
 import com.storyteam.storytelling.script.story.StoryWorkspace;
 import java.io.ByteArrayInputStream;
-import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -18,8 +19,6 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Local, per-screen PNG overrides. Open the screen again to apply changes. */
 final class StoryScreenTheme implements AutoCloseable {
-   private static final int MAX_BYTES = 4 * 1024 * 1024;
-   private static final int MAX_SIDE = 2048;
 
    enum ScreenKind {
       HISTORY("chat_history"), CHOICE("choice");
@@ -99,29 +98,21 @@ final class StoryScreenTheme implements AutoCloseable {
       Path path = root.resolve(part.kind.folder).resolve(part.file);
       if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) return null;
       try {
-         byte[] bytes = read(root, path, MAX_BYTES);
-         try (DataInputStream header = new DataInputStream(new ByteArrayInputStream(bytes))) {
-            if (header.readLong() != 0x89504E470D0A1A0AL || header.readInt() != 13 || header.readInt() != 0x49484452) {
-               throw new IOException("Expected a PNG with an IHDR header");
-            }
-            int width = header.readInt();
-            int height = header.readInt();
-            if (width < 1 || height < 1 || width > MAX_SIDE || height > MAX_SIDE) {
-               throw new IOException("PNG dimensions must be between 1 and 2048 pixels");
-            }
-            NativeImage image = NativeImage.read(new ByteArrayInputStream(bytes));
-            DynamicTexture texture = null;
-            boolean registered = false;
-            try {
-               texture = new DynamicTexture(image);
-               ResourceLocation id = client.getTextureManager().register("tellingengine_theme_" + part.kind.folder, texture);
-               registered = true;
-               return new Sprite(id, width, height);
-            } finally {
-               if (!registered) {
-                  if (texture != null) texture.close();
-                  else image.close();
-               }
+         String folder = part.kind == ScreenKind.HISTORY ? "engine/chat_history" : "engine/dialog";
+         byte[] bytes = GuiTextureFiles.readChanged(root, path, LocalGuiTexturePack.bundledGui().resolve(folder).resolve(part.file));
+         if (bytes == null) return null;
+         NativeImage image = NativeImage.read(new ByteArrayInputStream(bytes));
+         DynamicTexture texture = null;
+         boolean registered = false;
+         try {
+            texture = new DynamicTexture(image);
+            ResourceLocation id = client.getTextureManager().register("tellingengine_theme_" + part.kind.folder, texture);
+            registered = true;
+            return new Sprite(id, image.getWidth(), image.getHeight());
+         } finally {
+            if (!registered) {
+               if (texture != null) texture.close();
+               else image.close();
             }
          }
       } catch (IOException | RuntimeException error) {

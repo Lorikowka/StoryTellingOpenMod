@@ -3,6 +3,7 @@ package com.storyteam.storytelling.events;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.storyteam.storytelling.St;
 import com.storyteam.storytelling.EngineProfile;
+import com.storyteam.storytelling.client.gui.LocalGuiTexturePack;
 import com.storyteam.storytelling.client.content.overlays.BlackoutBelowChatOverlay;
 import com.storyteam.storytelling.client.content.overlays.BlackoutOverlay;
 import com.storyteam.storytelling.client.content.overlays.BlinkOverlay;
@@ -18,6 +19,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
@@ -34,6 +36,11 @@ public class ClientModEvents {
 
    public static ShaderInstance noDiscardPositionColorTex() {
       return POSITION_COLOR_TEX_NO_DISCARD;
+   }
+
+   @SubscribeEvent
+   public static void registerLocalGuiPack(AddPackFindersEvent event) {
+      LocalGuiTexturePack.register(event);
    }
 
    @SubscribeEvent
