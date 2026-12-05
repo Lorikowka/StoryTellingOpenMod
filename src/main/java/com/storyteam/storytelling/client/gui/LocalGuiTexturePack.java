@@ -109,7 +109,7 @@ public final class LocalGuiTexturePack extends AbstractPackResources {
                Path output = GuiTextureFiles.original(root, local, source);
                if (perScreen(local)) continue;
                byte[] image = GuiTextureFiles.readChanged(root, output, source);
-               if (image == null) continue;
+               if (image == null || GuiTextureFiles.wasBundled(png.name(), image)) continue;
                if (image.length > TOTAL_LIMIT - total) throw new IOException("GUI overrides exceed 64 MiB total");
                try (NativeImage decoded = NativeImage.read(new ByteArrayInputStream(image))) {
                   // Direct blits use the original pixel coordinates and UV layout.

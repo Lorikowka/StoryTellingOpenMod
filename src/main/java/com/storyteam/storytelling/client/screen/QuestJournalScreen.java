@@ -1,6 +1,5 @@
 package com.storyteam.storytelling.client.screen;
 
-import com.storyteam.storytelling.EngineProfile;
 import com.storyteam.storytelling.St;
 import com.storyteam.storytelling.script.story.QuestJournal;
 import java.util.List;
@@ -10,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
-/** Two-pane quest journal based on the original Storytelling quest textures. */
+/** Two-pane story quest journal with replaceable textures. */
 public final class QuestJournalScreen extends Screen {
    private static final ResourceLocation BACKGROUND = questTexture("bg");
    private static final ResourceLocation BUTTON = questTexture("button");
@@ -45,12 +44,11 @@ public final class QuestJournalScreen extends Screen {
    private boolean textured;
 
    private static ResourceLocation questTexture(String name) {
-      return St.tx((EngineProfile.engineOnly() ? "gui/engine/quests/" : "gui/quests/") + name);
+      return St.tx("gui/engine/quests/" + name);
    }
 
    @Override protected void init() {
-      textured = !EngineProfile.engineOnly() ||
-         EngineGuiTextures.available(minecraft, BACKGROUND, BUTTON, TASK_LINE, CURRENT, COMPLETED, FAILED);
+      textured = EngineGuiTextures.available(minecraft, BACKGROUND, BUTTON, TASK_LINE, CURRENT, COMPLETED, FAILED);
    }
 
    public QuestJournalScreen(List<QuestJournal.Entry> entries) {
@@ -107,25 +105,22 @@ public final class QuestJournalScreen extends Screen {
       graphics.pose().translate(screenX, screenY, 0);
       graphics.pose().scale(screenScale, screenScale, 1);
 
-      graphics.fill(0, 0, 206, DESIGN_HEIGHT, 0x55000000);
+      graphics.fill(0, 0, 206, DESIGN_HEIGHT, 0x77070D09);
       if (!textured) {
          panel(graphics, PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT, false);
       } else {
          sprite(graphics, BACKGROUND, PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT,
             0, 0, 240, 225, 240, 225);
       }
-      graphics.fill(15, 40, 190, 42, 0xDD050607);
-      graphics.fill(190, 40, 197, 42, 0xBB44494B);
+      graphics.fill(15, 39, 197, 41, StoryMenuColors.TRACK);
       drawTabs(graphics, pointerX, pointerY);
-      if (EngineProfile.engineOnly()) {
-         String label = switch (tab) {
-            case COMPLETED -> "Готовые";
-            case FAILED -> "Проваленные";
-            default -> "Активные";
-         };
-         drawText(graphics, label, 103, 44, 1F, 0xC6D9E7, true);
-      }
-      drawList(graphics);
+      String label = switch (tab) {
+         case COMPLETED -> "Готовые";
+         case FAILED -> "Проваленные";
+         default -> "Активные";
+      };
+      drawText(graphics, label, 103, 44, 1F, StoryMenuColors.HEADING, true);
+      drawList(graphics, pointerX, pointerY);
       List<QuestJournal.Entry> shown = visible();
       if (!shown.isEmpty()) drawDetails(graphics, shown.get(selected));
       graphics.pose().popPose();
@@ -148,16 +143,18 @@ public final class QuestJournalScreen extends Screen {
       }
    }
 
-   private void drawList(GuiGraphics graphics) {
+   private void drawList(GuiGraphics graphics, double mouseX, double mouseY) {
       List<QuestJournal.Entry> shown = visible();
       listScroll = Math.min(listScroll, Math.max(0, shown.size() - VISIBLE_ROWS));
       selected = Math.max(0, Math.min(selected, shown.size() - 1));
       for (int row = 0; row < VISIBLE_ROWS && row + listScroll < shown.size(); row++) {
          QuestJournal.Entry entry = shown.get(row + listScroll);
          int rowY = LIST_Y + row * LIST_STEP;
-         int state = row + listScroll == selected ? 70 : 0;
+         boolean hover = mouseX >= LIST_X && mouseX < LIST_X + LIST_WIDTH
+            && mouseY >= rowY && mouseY < rowY + LIST_HEIGHT;
+         int state = row + listScroll == selected ? 70 : hover ? 35 : 0;
          if (!textured) {
-            panel(graphics, LIST_X, rowY, LIST_WIDTH, LIST_HEIGHT, row + listScroll == selected);
+            panel(graphics, LIST_X, rowY, LIST_WIDTH, LIST_HEIGHT, state != 0);
          } else {
             sprite(graphics, BUTTON, LIST_X, rowY, LIST_WIDTH, LIST_HEIGHT,
                0, state, 131, 35, 131, 105);
@@ -166,10 +163,10 @@ public final class QuestJournalScreen extends Screen {
             LIST_X + 14, rowY + 8, 1.18F, 0xF3F3F3, false);
          String source = entry.source().isBlank() ? "Сюжет" : entry.source();
          drawText(graphics, firstLine(source, 158, 1.05F),
-            LIST_X + 16, rowY + 23, 1.05F, 0xA5A1A1, false);
+            LIST_X + 16, rowY + 23, 1.05F, StoryMenuColors.MUTED, false);
       }
       if (shown.isEmpty()) {
-         drawText(graphics, "Заданий нет", 34, LIST_Y + 13, 1.12F, 0xBDC7CC, false);
+         drawText(graphics, "Заданий нет", 34, LIST_Y + 13, 1.12F, StoryMenuColors.MUTED, false);
       }
    }
 
@@ -185,7 +182,7 @@ public final class QuestJournalScreen extends Screen {
       List<FormattedCharSequence> heading = font.split(Component.literal(entry.title()), 218);
       for (int i = 0; i < Math.min(2, heading.size()); i++) {
          drawText(graphics, heading.get(i), PANEL_X + PANEL_WIDTH / 2,
-            45 + i * 16, 1.45F, 0xFFFFFF, true);
+            45 + i * 16, 1.45F, StoryMenuColors.HEADING, true);
       }
       int focus = -1;
       if (entry.status() == QuestJournal.Status.ACTIVE) {
@@ -210,21 +207,21 @@ public final class QuestJournalScreen extends Screen {
             int x = PANEL_X + 21 + (task.child() ? 16 : 0);
             int width = task.child() ? 289 : 305;
             if (!textured) {
-               graphics.fill(x, Math.max(y, CONTENT_TOP), x + width, Math.min(y + 18, CONTENT_BOTTOM), 0xFF253E50);
+               graphics.fill(x, Math.max(y, CONTENT_TOP), x + width, Math.min(y + 18, CONTENT_BOTTOM), StoryMenuColors.SELECTED);
             } else {
                sprite(graphics, TASK_LINE, x, y, width, 18, 0, 0, 225, 16, 225, 16);
             }
          }
          if (y >= CONTENT_TOP && y < CONTENT_BOTTOM - 14) {
             drawText(graphics, task.done() ? "✓" : "›", PANEL_X + 24 + (task.child() ? 16 : 0),
-               y + 2, 1.4F, task.done() ? 0x86CE9A : i == focus ? 0xE7F5FF : 0x86A1AD, false);
+               y + 2, 1.4F, task.done() ? 0x86CE9A : i == focus ? 0xE7F5FF : StoryMenuColors.MUTED, false);
          }
          int end = drawWrapped(graphics, task.title(), PANEL_X + 38 + (task.child() ? 16 : 0), y + 2,
-            task.child() ? 270 : 290, BODY_SCALE, i == focus ? 0xF4F8FC : 0xB6C6CF);
+            task.child() ? 270 : 290, BODY_SCALE, i == focus ? 0xF4F8FC : StoryMenuColors.MUTED);
          y = Math.max(y + 23, end + 3);
       }
       y += 9;
-      drawWrapped(graphics, entry.description(), PANEL_X + 23, y, 300, BODY_SCALE, 0xF2F2F2);
+      drawWrapped(graphics, entry.description(), PANEL_X + 23, y, 300, BODY_SCALE, StoryMenuColors.TEXT);
    }
 
    private int wrappedHeight(String text, int width, float textScale) {
@@ -267,19 +264,16 @@ public final class QuestJournalScreen extends Screen {
    }
 
    private static void panel(GuiGraphics graphics, int x, int y, int width, int height, boolean active) {
-      graphics.fill(x, y, x + width, y + height, active ? 0xFF5ABCE4 : 0xFF385569);
-      graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, active ? 0xFF243E50 : 0xFF182834);
+      graphics.fill(x, y, x + width, y + height, active ? StoryMenuColors.ACCENT : StoryMenuColors.EDGE);
+      graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, active ? StoryMenuColors.SELECTED : StoryMenuColors.SURFACE);
    }
 
    private static void sprite(GuiGraphics graphics, ResourceLocation texture,
                               int x, int y, int width, int height,
                               int u, int v, int sourceWidth, int sourceHeight,
                               int textureWidth, int textureHeight) {
-      graphics.pose().pushPose();
-      graphics.pose().translate(x, y, 0);
-      graphics.pose().scale(width / (float) sourceWidth, height / (float) sourceHeight, 1);
-      graphics.blit(texture, 0, 0, u, v, sourceWidth, sourceHeight, textureWidth, textureHeight);
-      graphics.pose().popPose();
+      EngineGuiTextures.blitRegion(graphics, texture, x, y, width, height,
+         u, v, sourceWidth, sourceHeight, textureWidth, textureHeight);
    }
 
    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
